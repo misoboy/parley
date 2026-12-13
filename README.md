@@ -108,6 +108,7 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 
 ## Known limits
 
+- macOS only. See the roadmap for Windows and Linux.
 - The interface is in Korean only. Translation is on the roadmap.
 - The app is not signed by Apple, so there is no download to hand out yet.
 - Long debates on large folders use a lot of tokens. The token count is on every card.
@@ -120,6 +121,15 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 - Show reviewers the diff made by the agent with Edit permission
 - Hand the agreed result to an agent to carry out
 - Signed, notarized release
+
+### Windows and Linux
+
+Parley is macOS only today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
+
+1. **Separate the engine from the app.** The debate engine (`ParleyCore`) uses no macOS interface code. The first step is a command-line front end for it, so a debate can run in a terminal on macOS, Linux and Windows, checked by CI on each.
+2. **Build an interface for Windows on top of that engine.** The current interface is SwiftUI and cannot be reused there. Which technology to use is open for discussion.
+
+Two things to know before starting. The engine has not been built on Windows or Linux yet, so expect some porting work. And the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified.
 
 ## Contributing
 
