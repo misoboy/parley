@@ -1,0 +1,130 @@
+# Parley
+
+[한국어](README.ko.md)
+
+A macOS app where the AI agents installed on your Mac debate a topic and work out a polished result together. They check and correct each other's drafts until they agree, and you sit in as the moderator: step in when they get stuck, or make the call yourself.
+
+![Two agents debating in Parley until they agree on a result](docs/images/demo.gif)
+
+*A real debate between Claude and Antigravity, sped up.*
+
+> **Status: early and experimental.** It has been built and used on one machine so far. Expect rough edges, and read [Safety](#safety) before giving an agent edit or run permission.
+
+## Why
+
+One model's answer is a first draft. Parley puts two or more agents on the same question, has them review each other's work, and only stops when everyone agrees on the same text, or when you decide. The output is a document you can use: a conclusion, the plan or deliverable itself, the reasoning, the risks, and what is still disputed.
+
+Parley runs the agent command-line tools you already have and are logged in to. It has no accounts or API keys of its own.
+
+## Requirements
+
+- macOS 14 or later
+- A Swift 6 toolchain: Xcode 16 or later, or just the Command Line Tools (`xcode-select --install`)
+- At least one supported agent CLI, installed and logged in
+
+There is no prebuilt download yet. You build it from source, which takes about a minute.
+
+## Build and run
+
+```sh
+git clone https://github.com/misoboy/parley.git
+cd parley
+./scripts/bundle.sh        # creates build/Parley.app
+open build/Parley.app
+```
+
+Run the tests with `./scripts/test.sh`.
+
+## How a debate works
+
+1. Type a topic and start. One available agent is added for you. Add more with `+`.
+2. Round 1: every agent writes a draft at the same time, without seeing the others.
+3. Round 2 onward: agents take turns checking and revising the current draft. Each turn ends with a verdict: `propose`, `agree` or `object`.
+4. When everyone agrees on the same text, that is consensus.
+5. If the round limit is reached, or the same issue keeps coming back, Parley calls you. You can mediate, rule on the issue, allow more rounds, or wrap up.
+6. One agent, the scribe, writes the final document. The others check it once, and you approve it or ask for changes.
+
+You can pause, stop, resume and interject at any time. With a single agent, Parley becomes a back-and-forth between you and that agent. Each agent's token use is shown on its card.
+
+The final document is written in plain language for the moderator. File names, code names and other implementation detail go in a "technical details" section at the end.
+
+## Supported agents
+
+| Agent | Status | Permissions available |
+|---|---|---|
+| Claude (`claude`) | Verified | Talk, Read, Edit, Run |
+| Antigravity (`agy`) | Verified | Talk, Read, Edit, Run |
+| Ollama | Verified | Talk |
+| Grok (`grok`) | Written from documentation, not verified | Talk, Read, Edit, Run |
+| Gemini (`gemini`), Codex (`codex`) | Not verified | Talk |
+
+"Verified" means the adapter was run against the real CLI and its permission limits were tested. Parley detects which agents are installed, whether they are logged in, their version and their models. Helping to verify the unverified ones is the most useful contribution right now. See [Adding an agent](docs/adding-an-agent.md).
+
+## Permissions
+
+You choose a permission level for each agent.
+
+| Level | What the agent can do |
+|---|---|
+| Talk | No tools |
+| Read (default) | Web search, and reading and searching the work folder |
+| Edit | Read, plus changing files in the work folder |
+| Run | Edit, plus running commands in the work folder |
+
+Only one agent per debate can hold Edit or Run. Giving it to another agent drops the previous holder back to Read. The others review what that agent did.
+
+### Work folder
+
+Pick a work folder and the agents read its code and documents and argue from them.
+
+- Reading is limited to that folder.
+- Files that look like secrets (`.env`, `*.pem`, `*.key`, `*secret*`, `*credential*` and so on) are hidden from reading, searching, editing and commands. You can change the list in Settings.
+- Agents that cannot read the folder judge from what the others quote.
+
+## Safety
+
+Parley starts agent CLIs on your machine and, if you allow it, lets one of them change files and run commands. Please read this before using Edit or Run.
+
+- **Claude, Run level**: commands run inside Claude Code's sandbox. Writing outside the work folder, reading hidden files, and network access from commands are blocked. Commands that need the network, such as package installs, will fail.
+- **Antigravity, Run level**: commands run inside its terminal sandbox. Writing outside the work folder and network access are blocked, and hidden files in the folder cannot be read. **Reading files outside the folder through a command is not fully blocked**: only a few well-known locations such as `~/.ssh` are denied.
+- **Grok**: the adapter follows the documentation but has not been run. Do not use it on a folder that holds keys.
+- The sandbox does not stop an agent from changing code inside the work folder. If the folder belongs to a live service, work on a copy.
+- These limits were tested with specific CLI versions (Claude Code 2.1.346, Antigravity 1.5.30). A CLI update can change them.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Themes
+
+Parley is dark by default. Switch to light, or follow the system appearance, from the button at the top of the sidebar or in Settings.
+
+![Parley in the light theme](docs/images/light.png)
+
+## Where things are stored
+
+- Debates: `~/Parley/<date-topic>/` with `result.md`, `transcript.md` and `session.json`
+- Settings: `~/Library/Application Support/Parley/settings.json`
+
+Nothing is sent anywhere by Parley itself. The agents talk to their own services as they normally do.
+
+## Known limits
+
+- The interface is in Korean only. Translation is on the roadmap.
+- The app is not signed by Apple, so there is no download to hand out yet.
+- Long debates on large folders use a lot of tokens. The token count is on every card.
+
+## Roadmap
+
+- Verify the Grok, Gemini and Codex adapters
+- English interface and localization
+- Register an agent that is not on the built-in list
+- Show reviewers the diff made by the agent with Edit permission
+- Hand the agreed result to an agent to carry out
+- Signed, notarized release
+
+## Contributing
+
+Contributions are welcome, in English or Korean. Start with [CONTRIBUTING.md](CONTRIBUTING.md). The code layout is in [docs/architecture.md](docs/architecture.md).
+
+## License
+
+[MIT](LICENSE)

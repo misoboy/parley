@@ -1,0 +1,45 @@
+name: Agent compatibility
+description: Report how an agent CLI behaves with Parley, or that an update broke it
+labels: ["agent"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for results from trying an unverified agent (Grok, Gemini, Codex), for breakage after a CLI update, or to propose a new agent.
+        See docs/adding-an-agent.md for what is worth checking. Test with a throwaway folder and fake secrets only.
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and CLI version
+      placeholder: "Codex CLI 0.50.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of report
+      options:
+        - Tried an unverified agent
+        - A CLI update broke a working agent
+        - Proposing a new agent
+        - A permission limit is not enforced (if it exposes real data, use SECURITY.md instead)
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+  - type: textarea
+    id: broken
+    attributes:
+      label: What does not work
+      description: Include the command Parley ran or the one you tried by hand, and what it printed.
+  - type: textarea
+    id: limits
+    attributes:
+      label: Permission limits you checked
+      description: For example, could it read a hidden file at Read level, or write outside the work folder at Run level?
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
