@@ -4,6 +4,11 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+
+- Test coverage report for the engine, with a README badge
+- CodeQL analysis in CI
+
 ## [0.1.0] - 2026-12-13
 
 First public version.

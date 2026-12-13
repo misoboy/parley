@@ -63,7 +63,7 @@ PARLEY_SNAPSHOT=/tmp/shot \
 1. 저장소를 포크하고 `main`에서 브랜치를 만듭니다.
 2. 한 가지 주제에 집중합니다. 주제 하나에 풀 리퀘스트 하나.
 3. 엔진, 파서, 어댑터를 고치면 테스트를 추가하거나 고칩니다. CLI 출력을 이벤트로 바꾸는 코드와 권한 단계를 CLI 옵션으로 바꾸는 코드에는 테스트가 있어야 합니다.
-4. `./scripts/test.sh`를 돌립니다. 통과해야 합니다.
+4. `./scripts/test.sh`를 돌립니다. 통과해야 합니다. 테스트가 어느 줄까지 닿는지 보려면 `./scripts/test.sh --enable-code-coverage`를 돌린 뒤 `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`를 실행합니다.
 5. 화면을 바꿨다면 전과 후 화면을 붙입니다.
 6. 풀 리퀘스트를 열고 양식을 채웁니다.
 

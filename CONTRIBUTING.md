@@ -63,7 +63,7 @@ PARLEY_SNAPSHOT=/tmp/shot \
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused. One pull request per topic.
 3. Add or update tests for engine, parser and adapter changes. Anything that turns CLI output into events, or a permission level into CLI flags, should have a test.
-4. Run `./scripts/test.sh`. It must pass.
+4. Run `./scripts/test.sh`. It must pass. To see which lines the tests reach, run `./scripts/test.sh --enable-code-coverage` and then `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`.
 5. For interface changes, attach a before and after screenshot.
 6. Open the pull request and fill in the template.
 

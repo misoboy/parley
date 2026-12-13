@@ -3,6 +3,8 @@
 [한국어](README.ko.md)
 
 [![CI](https://github.com/misoboy/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/misoboy/parley/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/misoboy/parley/actions/workflows/codeql.yml/badge.svg)](https://github.com/misoboy/parley/actions/workflows/codeql.yml)
+[![Engine coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmisoboy%2Fparley%2Fbadges%2Fcoverage.json)](https://github.com/misoboy/parley/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 ![Platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey.svg)
 ![Swift 6](https://img.shields.io/badge/Swift-6-orange.svg)

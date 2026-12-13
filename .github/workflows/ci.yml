@@ -19,12 +19,42 @@ jobs:
     name: Build and test
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Swift version
         run: swift --version
       - name: Build
         run: swift build
-      - name: Test
-        run: ./scripts/test.sh
+      - name: Test with coverage
+        run: ./scripts/test.sh --enable-code-coverage
+      - name: Coverage summary
+        run: python3 scripts/coverage.py "$(swift test --show-codecov-path)" coverage.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.json
       - name: Build the app bundle
         run: ./scripts/bundle.sh release
+
+  # README의 커버리지 배지가 읽는 파일을 badges 브랜치에 올린다. main에 푸시할 때만 돈다.
+  coverage-badge:
+    name: Publish coverage badge
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+      - name: Push to the badges branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && cp coverage.json out/ && cd out
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "Update coverage badge"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
