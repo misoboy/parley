@@ -4,7 +4,7 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
-## [0.1.0]
+## [0.1.0] - 2026-12-13
 
 First public version.
 
@@ -24,3 +24,6 @@ First public version.
 - Token use per agent and per debate
 - Dark theme by default, with light and follow-the-system options
 - Saved debates under `~/Parley`, with a copy button for the result
+
+[Unreleased]: https://github.com/misoboy/parley/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/misoboy/parley/releases/tag/v0.1.0
