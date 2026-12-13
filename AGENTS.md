@@ -58,6 +58,10 @@ All three must keep working with the Command Line Tools alone. Do not add anythi
 - If a permission limit changes, update `SECURITY.md` too.
 - Add a line to `CHANGELOG.md` under Unreleased.
 
+## License and origin
+
+The project is GPL-3.0-or-later with additional terms in `NOTICE`. Do not remove or change `LICENSE`, `NOTICE`, the copyright line in `scripts/bundle.sh`, or the "Original project" link. Do not copy code into this repository from sources whose license is not compatible with GPL-3.0.
+
 ## Commits and pull requests
 
 - Short imperative subject: "Add Codex adapter", "Fix round counter when unlimited".

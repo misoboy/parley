@@ -2,6 +2,12 @@
 
 [한국어](README.ko.md)
 
+[![CI](https://github.com/misoboy/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/misoboy/parley/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey.svg)
+![Swift 6](https://img.shields.io/badge/Swift-6-orange.svg)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 A macOS app where the AI agents installed on your Mac debate a topic and work out a polished result together. They check and correct each other's drafts until they agree, and you sit in as the moderator: step in when they get stuck, or make the call yourself.
 
 ![Two agents debating in Parley until they agree on a result](docs/images/demo.gif)
@@ -137,4 +143,10 @@ Contributions are welcome, in English or Korean. Start with [CONTRIBUTING.md](CO
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0-or-later](LICENSE). You can use, change and share Parley, and a changed version must be shared under the same license with its source.
+
+Parley was created by [misoboy](https://github.com/misoboy), and this repository is the original project. Under the additional terms in [NOTICE](NOTICE):
+
+- Keep the copyright and "Original project" notices in every copy and modified version.
+- Mark a modified version as modified, say it is based on Parley, and link back here. Do not present it as the original.
+- Use a different name and icon for a modified version. The name "Parley" and its icon are not licensed for that.

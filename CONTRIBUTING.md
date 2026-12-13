@@ -106,4 +106,4 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-Contributions are licensed under the [MIT License](LICENSE), the same as the project.
+Contributions are licensed under [GPL-3.0-or-later](LICENSE) with the additional terms in [NOTICE](NOTICE), the same as the project. You keep the copyright to what you contribute.

@@ -2,6 +2,12 @@
 
 [English](README.md)
 
+[![CI](https://github.com/misoboy/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/misoboy/parley/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey.svg)
+![Swift 6](https://img.shields.io/badge/Swift-6-orange.svg)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.ko.md)
+
 이 맥에 설치된 AI 에이전트들이 주제를 놓고 토론해 완성도 높은 결과물과 방안을 만들어 내는 맥 앱입니다. 에이전트들은 서로의 안을 검증하고 고쳐 하나로 모으고, 사용자는 사회자로서 막힐 때 중재하거나 직접 결정합니다.
 
 ![두 에이전트가 토론해 결과물에 합의하는 Parley 화면](docs/images/demo.gif)
@@ -137,4 +143,10 @@ Parley가 직접 어디로 보내는 데이터는 없습니다. 에이전트는 
 
 ## 라이선스
 
-[MIT](LICENSE)
+[GPL-3.0-or-later](LICENSE). Parley를 쓰고, 고치고, 나눌 수 있습니다. 고친 버전은 소스와 함께 같은 라이선스로 공개해야 합니다.
+
+Parley는 [misoboy](https://github.com/misoboy)가 만들었고 이 저장소가 원본 프로젝트입니다. [NOTICE](NOTICE)의 추가 조건에 따라
+
+- 모든 복사본과 수정본에 저작권 표시와 "Original project" 표시를 그대로 둡니다.
+- 수정본은 수정본이라고 밝히고, Parley를 바탕으로 했다고 적고, 이 저장소를 링크합니다. 원본인 것처럼 내세우지 않습니다.
+- 수정본은 다른 이름과 아이콘을 씁니다. "Parley"라는 이름과 아이콘은 그 용도로 허락하지 않습니다.
