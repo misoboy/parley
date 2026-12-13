@@ -14,6 +14,7 @@ import ParleyCore
 /// - `PARLEY_EDIT=editor|model|permission` : 첫 카드의 편집 창, 모델 목록, 권한 목록을 열어 둔다
 /// - `PARLEY_PERMISSIONS=run,read` : 참가자 순서대로 권한을 준다
 /// - `PARLEY_SNAPSHOT_INTERVAL=0.5`, `PARLEY_SNAPSHOT_ALL=1` : 받는 간격(초)을 바꾸고 모든 장을 번호로 저장한다 (움직이는 화면을 만들 때)
+/// - `PARLEY_LANG=en|ko` : 저장된 설정을 건드리지 않고 화면과 토론 언어만 바꿔 띄운다 (`AppModel`이 읽는다)
 /// - `PARLEY_THEME=light|dark` : 저장된 설정을 건드리지 않고 테마만 바꿔 띄운다
 /// - `PARLEY_WINDOW=1440x900` : 창 크기를 정한다 (문서용 화면을 받을 때)
 /// - `PARLEY_HOME=/경로` : 토론 저장 위치를 바꾼다 (실제 기록을 건드리지 않고 시험할 때)

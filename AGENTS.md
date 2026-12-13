@@ -34,13 +34,14 @@ All three must keep working with the Command Line Tools alone. Do not add anythi
 4. **Test what you parse.** Code that turns CLI output into events, or a permission level into flags, needs a test in `Tests/ParleyCoreTests`. Keep that logic in static functions so it can be tested without starting a process.
 5. **Never use real secrets.** Test against a throwaway folder with made-up values.
 6. **Do not touch the user's data.** Debates live in `~/Parley`. When you run the app, set `PARLEY_HOME` to a temporary folder.
-7. **Interface text is Korean, in plain words.** Do not join words with the middle dot (`·`). Avoid placeholders like `이(가)`: reword the sentence instead.
-8. **Repeating animations use `TimelineView`**, not an implicit `repeatForever` animation, which also loops layout changes.
-9. **Custom-styled menus use `PillPicker`** (a button with a popover). The system strips custom backgrounds from `Menu` labels.
+7. **Every interface string goes through `L("한국어")` and has an English entry.** Korean is the source language and the key. Add the English to a table in `Sources/ParleyCore/Localization/English+*.swift`. For values use `L("%@ ... %lld", text, number)`, never Swift interpolation inside the key. Do not keep localized text in a `static let`: compute it at use so switching language works. Run `python3 scripts/check-l10n.py` before you finish. Plain words in both languages; in Korean do not join words with the middle dot (`·`) and avoid placeholders like `이(가)`: reword the sentence instead.
+8. **Prompts are bilingual.** `Sources/ParleyCore/Prompts.swift` holds the Korean and English text sent to agents side by side. Change both together, with the same meaning.
+9. **Repeating animations use `TimelineView`**, not an implicit `repeatForever` animation, which also loops layout changes.
+10. **Custom-styled menus use `PillPicker`** (a button with a popover). The system strips custom backgrounds from `Menu` labels.
 
 ## Checking your work
 
-- Run `./scripts/test.sh` before you finish. It must pass.
+- Run `./scripts/test.sh` and `python3 scripts/check-l10n.py` before you finish. Both must pass.
 - You cannot click the interface, but you can look at it. Start the built binary with environment hooks and read the PNG it writes:
 
   ```sh
@@ -48,7 +49,7 @@ All three must keep working with the Command Line Tools alone. Do not add anythi
     "$(swift build -c release --show-bin-path)/Parley"
   ```
 
-  The window is saved to `/tmp/shot-latest.png` every two seconds. Other hooks (start a debate, open a saved one, pick a theme, open Settings) are listed at the top of `Sources/Parley/DebugHooks.swift`.
+  Add `PARLEY_LANG=en` or `PARLEY_LANG=ko` to see a language. The window is saved to `/tmp/shot-latest.png` every two seconds. Other hooks (start a debate, open a saved one, pick a theme, open Settings) are listed at the top of `Sources/Parley/DebugHooks.swift`.
 - A real debate spends the user's tokens. Use small models and `PARLEY_MAX_ROUNDS=2` unless asked otherwise.
 - Stop only the process you started, by its process ID. The user may be running their own copy of the app.
 
@@ -57,6 +58,14 @@ All three must keep working with the Command Line Tools alone. Do not add anythi
 - Update `README.md` and `README.ko.md` together. They carry the same content.
 - If a permission limit changes, update `SECURITY.md` too.
 - Add a line to `CHANGELOG.md` under Unreleased.
+
+## Releases
+
+The version is the one line in `VERSION`; `scripts/bundle.sh` reads it. Pushing a tag `vX.Y.Z` that matches it runs `.github/workflows/release.yml`, which builds the universal app, makes the DMG and attaches it to the GitHub release with notes taken from that version's section of `CHANGELOG.md`. Do not tag or push a release unless the maintainer asks. To try the packaging locally:
+
+```sh
+PARLEY_UNIVERSAL=1 ./scripts/bundle.sh release && ./scripts/make-dmg.sh
+```
 
 ## License and origin
 

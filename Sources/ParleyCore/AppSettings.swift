@@ -6,9 +6,9 @@ public enum AppAppearance: String, Codable, Sendable, CaseIterable {
 
     public var label: String {
         switch self {
-        case .system: return "시스템 설정"
-        case .light: return "라이트"
-        case .dark: return "다크"
+        case .system: return L("시스템 설정")
+        case .light: return L("라이트")
+        case .dark: return L("다크")
         }
     }
 }
@@ -26,6 +26,8 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var protectedPatterns: [String]
     public var recentWorkFolders: [String]
     public var appearance: AppAppearance
+    /// 화면과 새 토론의 언어. 기본은 맥의 언어 설정을 따른다.
+    public var language: AppLanguage
 
     public static let defaultProtectedPatterns = [
         ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.keystore", "*.jks",
@@ -42,6 +44,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         protectedPatterns = Self.defaultProtectedPatterns
         recentWorkFolders = []
         appearance = .dark
+        language = .system
     }
 
     // 예전 설정 파일에 없는 항목은 기본값으로 채운다.
@@ -55,6 +58,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         protectedPatterns = try c.decodeIfPresent([String].self, forKey: .protectedPatterns) ?? Self.defaultProtectedPatterns
         recentWorkFolders = try c.decodeIfPresent([String].self, forKey: .recentWorkFolders) ?? []
         appearance = (try? c.decodeIfPresent(AppAppearance.self, forKey: .appearance)) ?? .dark
+        language = (try? c.decodeIfPresent(AppLanguage.self, forKey: .language)) ?? .system
     }
 
     /// 최근에 쓴 작업 폴더를 맨 앞에 기록한다. 최대 8개.

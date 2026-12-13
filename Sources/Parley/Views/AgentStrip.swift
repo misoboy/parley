@@ -51,7 +51,7 @@ struct AgentCard: View {
                             Image(systemName: "pencil.line")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(color)
-                                .help("서기: 마지막에 결과물 문서를 씁니다")
+                                .help(L("서기: 마지막에 결과물 문서를 씁니다"))
                         }
                     }
                     Text(subtitle)
@@ -62,14 +62,14 @@ struct AgentCard: View {
                 }
                 Spacer(minLength: 0)
                 Menu {
-                    Button("이름, 모델, 역할 바꾸기") { isEditing = true }
-                    Button(isScribe ? "서기 (문서 작성 담당)" : "서기로 지정") { engine.setScribe(participant.id) }
+                    Button(L("이름, 모델, 역할 바꾸기")) { isEditing = true }
+                    Button(isScribe ? L("서기 (문서 작성 담당)") : L("서기로 지정")) { engine.setScribe(participant.id) }
                         .disabled(isScribe)
                     if isBusy {
-                        Button("이번 발언 끊기") { engine.skipSpeaker(participant.id) }
+                        Button(L("이번 발언 끊기")) { engine.skipSpeaker(participant.id) }
                     }
                     Divider()
-                    Button("내보내기", role: .destructive) { engine.removeParticipant(participant.id) }
+                    Button(L("내보내기"), role: .destructive) { engine.removeParticipant(participant.id) }
                 } label: {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(.secondary)
@@ -95,8 +95,8 @@ struct AgentCard: View {
             HStack(spacing: 6) {
                 statusView
                 if !spec.verified {
-                    Pill(text: "미검증", tint: Palette.rulingColor)
-                        .help("이 맥에서 실제 실행으로 확인하지 못한 에이전트입니다")
+                    Pill(text: L("미검증"), tint: Palette.rulingColor)
+                        .help(L("이 맥에서 실제 실행으로 확인하지 못한 에이전트입니다"))
                 }
                 Spacer(minLength: 0)
                 if let usage = participant.usage {
@@ -119,20 +119,20 @@ struct AgentCard: View {
         }
         // 화면 확인용: PARLEY_EDIT=editor 면 편집 창을 열어 둔다.
         .onAppear { if ProcessInfo.processInfo.environment["PARLEY_EDIT"] == "editor" { isEditing = true } }
-        .alert("\(participant.name)에게 실행 권한을 줄까요?", isPresented: $confirmRun) {
-            Button("취소", role: .cancel) {}
-            Button("실행 권한 주기", role: .destructive) { engine.setPermission(participant.id, .run) }
+        .alert(L("%@에게 실행 권한을 줄까요?", participant.name), isPresented: $confirmRun) {
+            Button(L("취소"), role: .cancel) {}
+            Button(L("실행 권한 주기"), role: .destructive) { engine.setPermission(participant.id, .run) }
         } message: {
             Text(runWarning)
         }
     }
 
     private var runWarning: String {
-        var text = "이 에이전트가 작업 폴더에서 테스트나 스크립트 같은 명령을 직접 실행하고 파일도 고칠 수 있게 됩니다. 실행 권한은 한 토론에 한 에이전트만 가집니다."
+        var text = L("이 에이전트가 작업 폴더에서 테스트나 스크립트 같은 명령을 직접 실행하고 파일도 고칠 수 있게 됩니다. 실행 권한은 한 토론에 한 에이전트만 가집니다.")
         if let folder = engine.session.workFolder {
-            text += "\n\n작업 폴더: \((folder as NSString).abbreviatingWithTildeInPath)"
+            text += "\n\n" + L("작업 폴더: %@", (folder as NSString).abbreviatingWithTildeInPath)
         } else {
-            text += "\n\n지금은 작업 폴더가 없어 빈 임시 폴더에서 실행됩니다."
+            text += "\n\n" + L("지금은 작업 폴더가 없어 빈 임시 폴더에서 실행됩니다.")
         }
         text += "\n\n" + spec.runNote
         return text
@@ -141,7 +141,7 @@ struct AgentCard: View {
     private var subtitle: String { spec.label }
 
     private var modelName: String {
-        guard let id = participant.model, !id.isEmpty else { return "기본 모델" }
+        guard let id = participant.model, !id.isEmpty else { return L("기본 모델") }
         return detected?.modelLabel(id) ?? AgentCatalog.modelLabel(id, kind: participant.kind)
     }
 
@@ -149,7 +149,7 @@ struct AgentCard: View {
     private var modelMenu: some View {
         PillPicker(text: modelName, icon: "cpu", showsChevron: !participant.hasStarted, debugKey: "model") { close in
             VStack(alignment: .leading, spacing: 0) {
-                Text("모델과 버전")
+                Text(L("모델과 버전"))
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10)
@@ -158,7 +158,7 @@ struct AgentCard: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 1) {
                         if participant.kind != .ollama {
-                            PickerRow(title: "기본 모델", detail: "에이전트에 설정된 모델을 씁니다",
+                            PickerRow(title: L("기본 모델"), detail: L("에이전트에 설정된 모델을 씁니다"),
                                       isSelected: participant.model == nil) {
                                 engine.updateParticipant(participant.id, model: .some(nil))
                                 close()
@@ -175,7 +175,7 @@ struct AgentCard: View {
                 }
                 .frame(maxHeight: 320)
                 Divider().padding(.vertical, 4)
-                PickerRow(title: "모델 ID 직접 입력…", icon: "pencil") {
+                PickerRow(title: L("모델 ID 직접 입력…"), icon: "pencil") {
                     close()
                     // 팝오버가 닫힌 뒤에 편집 창을 연다.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { isEditing = true }
@@ -186,7 +186,7 @@ struct AgentCard: View {
         }
         .frame(maxWidth: 168, alignment: .leading)
         .disabled(participant.hasStarted)
-        .help(participant.hasStarted ? "토론이 시작된 뒤에는 모델을 바꿀 수 없습니다" : "이 에이전트가 쓸 모델과 버전")
+        .help(participant.hasStarted ? L("토론이 시작된 뒤에는 모델을 바꿀 수 없습니다") : L("이 에이전트가 쓸 모델과 버전"))
     }
 
     /// 권한을 고르는 버튼. 지금 권한을 아이콘과 함께 보여 준다.
@@ -195,7 +195,7 @@ struct AgentCard: View {
                    fill: participant.permission.badgeStyle, showsChevron: spec.maxPermission > .talk,
                    debugKey: "permission") { close in
             VStack(alignment: .leading, spacing: 1) {
-                Text("권한")
+                Text(L("권한"))
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10)
@@ -231,9 +231,9 @@ struct AgentCard: View {
     }
 
     private var permissionHelp: String {
-        if spec.maxPermission == .talk { return "이 에이전트는 파일과 웹을 쓰지 못해 대화만 합니다" }
-        if engine.session.workFolder == nil { return "작업 폴더가 없으면 읽을 파일이 없습니다. 웹 검색은 됩니다" }
-        return "웹 검색은 읽기부터 늘 됩니다. 읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다"
+        if spec.maxPermission == .talk { return L("이 에이전트는 파일과 웹을 쓰지 못해 대화만 합니다") }
+        if engine.session.workFolder == nil { return L("작업 폴더가 없으면 읽을 파일이 없습니다. 웹 검색은 됩니다") }
+        return L("웹 검색은 읽기부터 늘 됩니다. 읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다")
     }
 
     @ViewBuilder
@@ -246,12 +246,12 @@ struct AgentCard: View {
             case .waiting:
                 HStack(spacing: 6) {
                     TypingDots(color: color)
-                    Text("생각 중").font(.caption.weight(.semibold)).foregroundStyle(color)
+                    Text(L("생각 중")).font(.caption.weight(.semibold)).foregroundStyle(color)
                 }
             case .speaking:
-                Pill(text: "발언 중", icon: "waveform", tint: color, filled: true)
+                Pill(text: L("발언 중"), icon: "waveform", tint: color, filled: true)
             case .failed:
-                Pill(text: "실패", icon: "xmark.octagon.fill", tint: .red)
+                Pill(text: L("실패"), icon: "xmark.octagon.fill", tint: .red)
             case .idle:
                 stanceView
             }
@@ -261,10 +261,10 @@ struct AgentCard: View {
     @ViewBuilder
     private var stanceView: some View {
         switch participant.stance {
-        case .agree: Pill(text: "동의", icon: "checkmark.circle.fill", tint: Palette.agree)
-        case .object: Pill(text: "이견", icon: "exclamationmark.bubble.fill", tint: Palette.object)
-        case .drafted: Pill(text: "초안 제시", icon: "doc.text.fill", tint: Palette.propose)
-        case .none: Pill(text: "대기", icon: "circle.dashed", tint: .secondary)
+        case .agree: Pill(text: L("동의"), icon: "checkmark.circle.fill", tint: Palette.agree)
+        case .object: Pill(text: L("이견"), icon: "exclamationmark.bubble.fill", tint: Palette.object)
+        case .drafted: Pill(text: L("초안 제시"), icon: "doc.text.fill", tint: Palette.propose)
+        case .none: Pill(text: L("대기"), icon: "circle.dashed", tint: .secondary)
         }
     }
 }
@@ -281,24 +281,24 @@ struct AgentEditor: View {
     var body: some View {
         // 시스템 폼은 좁은 팝오버에서 라벨을 밀어내 깨진다. 라벨을 칸 위에 두고 직접 배치한다.
         VStack(alignment: .leading, spacing: 14) {
-            field("이름") {
-                TextField("이름", text: $name)
+            field(L("이름")) {
+                TextField(L("이름"), text: $name)
                     .textFieldStyle(.roundedBorder)
                     .labelsHidden()
             }
-            field("모델") {
+            field(L("모델")) {
                 if participant.hasStarted {
-                    Text(participant.model.map { detected?.modelLabel($0) ?? $0 } ?? "기본 모델")
-                    Text("토론이 시작된 뒤에는 모델을 바꿀 수 없습니다")
+                    Text(participant.model.map { detected?.modelLabel($0) ?? $0 } ?? L("기본 모델"))
+                    Text(L("토론이 시작된 뒤에는 모델을 바꿀 수 없습니다"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 8) {
-                        TextField("모델 ID (비우면 기본 모델)", text: $model)
+                        TextField(L("모델 ID (비우면 기본 모델)"), text: $model)
                             .textFieldStyle(.roundedBorder)
                             .labelsHidden()
                         if let models = detected?.models, !models.isEmpty {
-                            Menu("고르기") {
+                            Menu(L("고르기")) {
                                 ForEach(models, id: \.self) { id in
                                     Button(detected?.modelLabel(id) ?? id) { model = id }
                                 }
@@ -306,18 +306,18 @@ struct AgentEditor: View {
                             .fixedSize()
                         }
                     }
-                    Text("목록에 없는 버전도 ID를 직접 적으면 됩니다. 예: claude-opus-4-8")
+                    Text(L("목록에 없는 버전도 ID를 직접 적으면 됩니다. 예: claude-opus-4-8"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            field("역할") {
-                TextField("예: 반대 입장에서 허점을 찾는다", text: $role, axis: .vertical)
+            field(L("역할")) {
+                TextField(L("예: 반대 입장에서 허점을 찾는다"), text: $role, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
                     .labelsHidden()
                     .lineLimit(2...4)
-                Text("비워 두면 일반 참가자입니다")
+                Text(L("비워 두면 일반 참가자입니다"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -370,7 +370,7 @@ struct AddAgentButton: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(isHovering ? Color.white : Palette.brandColor)
                 }
-                Text("에이전트 추가")
+                Text(L("에이전트 추가"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
@@ -382,7 +382,7 @@ struct AddAgentButton: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help("토론에 에이전트를 더 넣습니다")
+        .help(L("토론에 에이전트를 더 넣습니다"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             AddAgentList(isOpen: $isOpen)
         }
@@ -396,7 +396,7 @@ struct AddAgentList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("이 맥에서 찾은 에이전트").font(.system(.headline, design: .rounded))
+                Text(L("이 맥에서 찾은 에이전트")).font(.system(.headline, design: .rounded))
                 Spacer()
                 if model.isDetecting { ProgressView().controlSize(.small) }
             }
@@ -405,7 +405,7 @@ struct AddAgentList: View {
             Divider()
 
             if model.detected.isEmpty {
-                Text("찾는 중입니다").foregroundStyle(.secondary).padding(14)
+                Text(L("찾는 중입니다")).foregroundStyle(.secondary).padding(14)
             }
             ForEach(Array(model.detected.enumerated()), id: \.element.id) { index, agent in
                 row(agent, index: index)
@@ -413,10 +413,10 @@ struct AddAgentList: View {
             }
 
             HStack {
-                Button("다시 감지") { Task { await model.detect() } }
+                Button(L("다시 감지")) { Task { await model.detect() } }
                     .disabled(model.isDetecting)
                 Spacer()
-                SettingsLink { Text("에이전트 설정") }
+                SettingsLink { Text(L("에이전트 설정")) }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -443,7 +443,7 @@ struct AddAgentList: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(agent.spec.label).fontWeight(.semibold)
-                    if !agent.spec.verified { Pill(text: "미검증", tint: Palette.rulingColor) }
+                    if !agent.spec.verified { Pill(text: L("미검증"), tint: Palette.rulingColor) }
                 }
                 if ready {
                     Text(agent.version ?? agent.status.label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -461,9 +461,9 @@ struct AddAgentList: View {
             Spacer(minLength: 8)
             if ready {
                 if agent.models.count > 1 {
-                    Menu("추가") {
+                    Menu(L("추가")) {
                         if agent.kind != .ollama {
-                            Button("기본 모델") { add(agent, nil) }
+                            Button(L("기본 모델")) { add(agent, nil) }
                             Divider()
                         }
                         ForEach(agent.models, id: \.self) { name in
@@ -472,7 +472,7 @@ struct AddAgentList: View {
                     }
                     .fixedSize()
                 } else {
-                    Button("추가") { add(agent, nil) }
+                    Button(L("추가")) { add(agent, nil) }
                 }
             }
         }

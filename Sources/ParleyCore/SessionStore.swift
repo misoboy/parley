@@ -121,40 +121,42 @@ public struct SessionStore: Sendable {
     }
 
     public static func transcriptMarkdown(_ session: Session) -> String {
-        var lines = ["# 토론 기록: \(session.topic)", ""]
+        // 기록은 토론의 것이므로 앱의 언어가 아니라 토론의 언어로 적는다.
+        let lang = session.resolvedLanguage
+        var lines = ["# " + String(format: L("토론 기록: %@", in: lang), session.topic), ""]
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ko_KR")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        lines.append("- 시작: \(formatter.string(from: session.createdAt))")
+        lines.append("- " + String(format: L("시작: %@", in: lang), formatter.string(from: session.createdAt)))
         let people = session.participants.map { p in
             "\(p.name)" + (p.model.map { " (\($0))" } ?? "")
         }.joined(separator: ", ")
-        lines.append("- 참가자: \(people)")
-        if !session.background.isEmpty { lines += ["", "## 배경", session.background] }
+        lines.append("- " + String(format: L("참가자: %@", in: lang), people))
+        if !session.background.isEmpty { lines += ["", "## " + L("배경", in: lang), session.background] }
         var round = -1
         for message in session.messages where message.kind != .document {
             if message.kind == .statement && message.round != round {
                 round = message.round
-                lines += ["", "## \(round)라운드"]
+                lines += ["", "## " + String(format: L("%lld라운드", in: lang), round)]
             }
             switch message.kind {
             case .statement:
                 var label = ""
                 switch message.verdict?.status {
-                case .agree: label = " (동의)"
-                case .object: label = " (이견)"
-                case .propose: label = " (합의안 제시)"
+                case .agree: label = " (" + L("동의", in: lang) + ")"
+                case .object: label = " (" + L("이견", in: lang) + ")"
+                case .propose: label = " (" + L("합의안 제시", in: lang) + ")"
                 case nil: break
                 }
                 lines += ["", "### \(message.speakerName)\(label)", message.text]
-                if let proposal = message.verdict?.proposal { lines += ["", "> 합의안", "", proposal] }
+                if let proposal = message.verdict?.proposal { lines += ["", "> " + L("합의안", in: lang), "", proposal] }
                 if let issues = message.verdict?.openIssues, !issues.isEmpty {
-                    lines += ["", "쟁점: " + issues.joined(separator: " / ")]
+                    lines += ["", String(format: L("쟁점: %@", in: lang), issues.joined(separator: " / "))]
                 }
             case .moderation:
-                lines += ["", "### 사회자 중재", message.text]
+                lines += ["", "### " + L("사회자 중재", in: lang), message.text]
             case .ruling:
-                lines += ["", "### 사회자 결정", message.text]
+                lines += ["", "### " + L("사회자 결정", in: lang), message.text]
             case .system:
                 lines += ["", "_\(message.text)_"]
             case .document:

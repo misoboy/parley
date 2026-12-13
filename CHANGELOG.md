@@ -4,10 +4,18 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
+- English interface and English debates, alongside Korean. Follows the system language or a fixed choice in Settings. A debate keeps the language it started in
+- Downloadable DMG for Apple silicon and Intel, built from the tagged source by a release workflow, with a SHA-256 checksum
 - Test coverage report for the engine, with a README badge
 - CodeQL analysis in CI
+
+### Changed
+
+- The version number now lives in the `VERSION` file and is read by the build script
 
 ## [0.1.0] - 2026-12-13
 
@@ -30,5 +38,6 @@ First public version.
 - Dark theme by default, with light and follow-the-system options
 - Saved debates under `~/Parley`, with a copy button for the result
 
-[Unreleased]: https://github.com/misoboy/parley/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/misoboy/parley/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/misoboy/parley/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/misoboy/parley/releases/tag/v0.1.0

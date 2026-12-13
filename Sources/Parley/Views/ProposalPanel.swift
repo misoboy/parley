@@ -25,25 +25,25 @@ struct ProposalPanel: View {
                 }
 
                 if let document = session.goalDocument {
-                    section("document", session.phase == .done ? "최종 결과물" : "결과물 초안", icon: "doc.text.fill",
-                            tint: Palette.agree, badge: session.phase == .done ? "저장됨" : "승인 전", copyText: document) {
+                    section("document", session.phase == .done ? L("최종 결과물") : L("결과물 초안"), icon: "doc.text.fill",
+                            tint: Palette.agree, badge: session.phase == .done ? L("저장됨") : L("승인 전"), copyText: document) {
                         MarkdownText(document).textSelection(.enabled)
                     }
                 }
 
-                section("proposal", "현재 합의안", icon: "target", tint: Palette.brandColor,
-                        badge: session.proposalAuthor.map { "\($0) 제안" }, copyText: session.currentProposal) {
+                section("proposal", L("현재 합의안"), icon: "target", tint: Palette.brandColor,
+                        badge: session.proposalAuthor.map { L("%@ 제안", $0) }, copyText: session.currentProposal) {
                     if let proposal = session.currentProposal {
                         MarkdownText(proposal).textSelection(.enabled)
                     } else {
-                        Text(session.round == 0 ? "토론을 시작하면 지금까지 모인 합의안이 여기에 나타납니다."
-                             : "아직 기준 합의안이 없습니다. 각자의 초안을 종합하는 중입니다.")
+                        Text(session.round == 0 ? L("토론을 시작하면 지금까지 모인 합의안이 여기에 나타납니다.")
+                             : L("아직 기준 합의안이 없습니다. 각자의 초안을 종합하는 중입니다."))
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if session.participants.count == 1, let solo = session.participants.first, !solo.openIssues.isEmpty {
-                    section("solo", "확인이 필요한 점", icon: "questionmark.bubble.fill", tint: Palette.propose) {
+                    section("solo", L("확인이 필요한 점"), icon: "questionmark.bubble.fill", tint: Palette.propose) {
                         ForEach(solo.openIssues, id: \.self) { issue in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Image(systemName: "questionmark.circle.fill").foregroundStyle(Palette.propose).font(.caption)
@@ -54,7 +54,7 @@ struct ProposalPanel: View {
                 }
 
                 if !session.rulings.isEmpty {
-                    section("rulings", "사회자 결정", icon: "checkmark.seal.fill", tint: Palette.rulingColor) {
+                    section("rulings", L("사회자 결정"), icon: "checkmark.seal.fill", tint: Palette.rulingColor) {
                         ForEach(Array(session.rulings.enumerated()), id: \.offset) { index, ruling in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text("\(index + 1)")
@@ -94,10 +94,10 @@ struct ProposalPanel: View {
                 .frame(width: 52, height: 52)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(all ? "전원 합의" : agreed == 0 ? "합의 전" : "합의 진행 중")
+                    Text(all ? L("전원 합의") : agreed == 0 ? L("합의 전") : L("합의 진행 중"))
                         .font(.system(.title3, design: .rounded).weight(.bold))
                         .foregroundStyle(all ? Palette.agree : Color.primary)
-                    Text(all ? "모두가 같은 합의안에 동의했습니다" : "전원이 같은 합의안에 동의하면 합의입니다")
+                    Text(all ? L("모두가 같은 합의안에 동의했습니다") : L("전원이 같은 합의안에 동의하면 합의입니다"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -157,7 +157,7 @@ struct ProposalPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(expanded ? "접기" : "펼치기")
+                .help(expanded ? L("접기") : L("펼치기"))
                 if let badge { Pill(text: badge, tint: tint) }
                 if let copyText, !copyText.isEmpty { CopyButton(text: copyText) }
             }
@@ -189,10 +189,10 @@ struct ProposalPanel: View {
     @ViewBuilder
     private func stancePill(_ stance: Stance) -> some View {
         switch stance {
-        case .agree: Pill(text: "동의", icon: "checkmark.circle.fill", tint: Palette.agree)
-        case .object: Pill(text: "이견", icon: "exclamationmark.bubble.fill", tint: Palette.object)
-        case .drafted: Pill(text: "초안 제시", icon: "doc.text.fill", tint: Palette.propose)
-        case .none: Pill(text: "아직 답 없음", tint: .secondary)
+        case .agree: Pill(text: L("동의"), icon: "checkmark.circle.fill", tint: Palette.agree)
+        case .object: Pill(text: L("이견"), icon: "exclamationmark.bubble.fill", tint: Palette.object)
+        case .drafted: Pill(text: L("초안 제시"), icon: "doc.text.fill", tint: Palette.propose)
+        case .none: Pill(text: L("아직 답 없음"), tint: .secondary)
         }
     }
 }

@@ -50,7 +50,7 @@ public struct GrokAdapter: AgentAdapter {
         case "text": return .text(object["data"] as? String ?? "")
         case "thought": return .thought
         case "end": return .end
-        case "error": return .error(object["message"] as? String ?? "Grok 오류")
+        case "error": return .error(object["message"] as? String ?? L("Grok 오류"))
         default: return nil
         }
     }
@@ -64,7 +64,7 @@ public struct GrokAdapter: AgentAdapter {
                 collected += text
                 return [.textDelta(text)]
             case .thought:
-                return [.activity("생각 중")]
+                return [.activity(L("생각 중"))]
             case .end:
                 return []
             case .error(let message):

@@ -86,11 +86,11 @@ struct EmptyTranscript: View {
             }
 
             VStack(spacing: 6) {
-                Text(participants.count > 1 ? "토론할 준비가 됐어요" : "함께 결과물을 다듬어요")
+                Text(participants.count > 1 ? L("토론할 준비가 됐어요") : L("함께 결과물을 다듬어요"))
                     .font(.system(.title, design: .rounded).weight(.bold))
                 Text(participants.count > 1
-                     ? "에이전트들이 서로 검증하고 보완하며 완성도 높은 결과물을 만듭니다. 막히면 사회자인 당신이 정합니다."
-                     : "에이전트가 하나면 당신과 주고받으며 결과물을 다듬습니다. + 로 더 넣으면 서로 토론합니다.")
+                     ? L("에이전트들이 서로 검증하고 보완하며 완성도 높은 결과물을 만듭니다. 막히면 사회자인 당신이 정합니다.")
+                     : L("에이전트가 하나면 당신과 주고받으며 결과물을 다듬습니다. + 로 더 넣으면 서로 토론합니다."))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: 460)
@@ -112,10 +112,10 @@ struct EmptyTranscript: View {
 
     private func step(_ number: Int) -> some View {
         switch number {
-        case 1: return step(1, "square.and.pencil", "각자 초안", "서로의 답을 보지 않고 동시에 첫 안을 냅니다")
-        case 2: return step(2, "arrow.left.arrow.right", "교차 토론", "서로의 안을 검증하고 고쳐 하나로 모읍니다")
-        case 3: return step(3, "hand.raised.fill", "사회자 중재", "합의가 안 되면 당신이 중재하거나 결정합니다")
-        default: return step(4, "doc.text.fill", "최종 결과물", "다듬은 결론과 방안을 문서로 저장합니다")
+        case 1: return step(1, "square.and.pencil", L("각자 초안"), L("서로의 답을 보지 않고 동시에 첫 안을 냅니다"))
+        case 2: return step(2, "arrow.left.arrow.right", L("교차 토론"), L("서로의 안을 검증하고 고쳐 하나로 모읍니다"))
+        case 3: return step(3, "hand.raised.fill", L("사회자 중재"), L("합의가 안 되면 당신이 중재하거나 결정합니다"))
+        default: return step(4, "doc.text.fill", L("최종 결과물"), L("다듬은 결론과 방안을 문서로 저장합니다"))
         }
     }
 
@@ -151,7 +151,7 @@ struct ElapsedText: View {
     var body: some View {
         TimelineView(.periodic(from: since, by: 1)) { context in
             let seconds = max(0, Int(context.date.timeIntervalSince(since)))
-            Text(seconds < 60 ? "\(seconds)초" : "\(seconds / 60)분 \(String(format: "%02d", seconds % 60))초")
+            Text(seconds < 60 ? L("%lld초", seconds) : L("%lld분 %02lld초", seconds / 60, seconds % 60))
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.tertiary)
@@ -165,7 +165,7 @@ struct RoundDivider: View {
     var body: some View {
         HStack(spacing: 10) {
             line
-            Text(round == 1 ? "1라운드  각자 초안" : "\(round)라운드")
+            Text(round == 1 ? L("1라운드  각자 초안") : L("%lld라운드", round))
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 10)
@@ -222,7 +222,7 @@ struct MessageRow: View {
                 if message.isStreaming {
                     HStack(spacing: 8) {
                         TypingDots(color: color)
-                        Text(message.activity ?? (message.text.isEmpty ? "생각 중" : "쓰는 중"))
+                        Text(message.activity ?? (message.text.isEmpty ? L("생각 중") : L("쓰는 중")))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -258,7 +258,7 @@ struct MessageRow: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     Image(systemName: "target")
-                                    Text(showProposal ? "합의안 접기" : "이 발언의 합의안 보기")
+                                    Text(showProposal ? L("합의안 접기") : L("이 발언의 합의안 보기"))
                                     Image(systemName: showProposal ? "chevron.up" : "chevron.down")
                                         .font(.system(size: 9, weight: .bold))
                                 }
@@ -312,10 +312,10 @@ struct MessageRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Image(systemName: ruling ? "checkmark.seal.fill" : "person.fill").font(.caption)
-                    Text(ruling ? "사회자 결정" : "사회자")
+                    Text(ruling ? L("사회자 결정") : message.speakerName)
                         .font(.system(.caption, design: .rounded).weight(.bold))
                     if ruling {
-                        Text("구속력 있음")
+                        Text(L("구속력 있음"))
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1)
@@ -340,10 +340,17 @@ struct MessageRow: View {
 
     // MARK: 안내
 
+    /// 합의를 알리는 안내인지. 안내 글은 토론 언어로 저장되므로 두 언어를 모두 본다.
+    private var isConsensusNote: Bool {
+        if message.text.contains("합의") { return true } // l10n:ignore
+        let lowered = message.text.lowercased()
+        return lowered.contains("agreed") || lowered.contains("consensus")
+    }
+
     private var systemNote: some View {
         HStack(spacing: 6) {
-            Image(systemName: message.text.contains("합의") ? "checkmark.seal.fill" : "info.circle.fill")
-                .foregroundStyle(message.text.contains("합의") ? Palette.agree : .secondary)
+            Image(systemName: isConsensusNote ? "checkmark.seal.fill" : "info.circle.fill")
+                .foregroundStyle(isConsensusNote ? Palette.agree : .secondary)
             Text(message.text)
         }
         .font(.callout.weight(.medium))
@@ -358,10 +365,10 @@ struct MessageRow: View {
         HStack(spacing: 7) {
             if message.isStreaming {
                 TypingDots(color: color)
-                Text("결과물 작성 중 (서기 \(message.speakerName))")
+                Text(L("결과물 작성 중 (서기 %@)", message.speakerName))
             } else {
                 Image(systemName: "doc.text.fill").foregroundStyle(color)
-                Text("결과물이 나왔습니다 (서기 \(message.speakerName)). 오른쪽에서 확인하세요.")
+                Text(L("결과물이 나왔습니다 (서기 %@). 오른쪽에서 확인하세요.", message.speakerName))
             }
         }
         .font(.callout.weight(.medium))

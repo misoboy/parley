@@ -8,7 +8,7 @@ Thank you for looking. Parley is young, so small fixes, bug reports and "I tried
 
 - **Verify an agent.** Grok, Gemini and Codex adapters have not been run against the real CLIs. If you have one installed, try it and report what works. See [docs/adding-an-agent.md](docs/adding-an-agent.md).
 - **Report a compatibility break.** Agent CLIs change their flags and output often. If an update breaks Parley, open an "Agent compatibility" issue with the CLI version.
-- **Translate the interface.** Everything on screen is in Korean today.
+- **Add a language or improve a translation.** Korean and English are built in. The English lives in `Sources/ParleyCore/Localization/`.
 - **Fix a bug or improve the interface.** Issues labeled `good first issue` are small and self-contained.
 - **Improve the debate itself.** The rules the agents follow are in `Sources/ParleyCore/Prompts.swift`.
 
@@ -63,7 +63,7 @@ PARLEY_SNAPSHOT=/tmp/shot \
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused. One pull request per topic.
 3. Add or update tests for engine, parser and adapter changes. Anything that turns CLI output into events, or a permission level into CLI flags, should have a test.
-4. Run `./scripts/test.sh`. It must pass. To see which lines the tests reach, run `./scripts/test.sh --enable-code-coverage` and then `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`.
+4. Run `./scripts/test.sh` and `python3 scripts/check-l10n.py`. Both must pass. To see which lines the tests reach, run `./scripts/test.sh --enable-code-coverage` and then `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`.
 5. For interface changes, attach a before and after screenshot.
 6. Open the pull request and fill in the template.
 
@@ -76,7 +76,10 @@ PARLEY_SNAPSHOT=/tmp/shot \
 
 ### Interface text
 
-- Interface text is Korean for now. Use plain words a non-developer understands.
+- Korean is the source language. Write a string as `L("한국어")` and add its English to a table in `Sources/ParleyCore/Localization/English+*.swift`. Use plain words a non-developer understands, in both languages.
+- For values, write `L("%@ 모델", name)` with `%@` for text and `%lld` for whole numbers. Do not put Swift interpolation inside the key.
+- `python3 scripts/check-l10n.py` lists strings that are not wrapped or have no English. CI runs it.
+- The text sent to agents (`Prompts.swift`) is kept in Korean and English side by side. Change both together.
 - Do not use the middle dot (`·`) to join words. Use a comma or "와/과".
 
 ### Changes that touch permissions or the sandbox

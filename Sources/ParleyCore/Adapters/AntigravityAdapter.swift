@@ -12,7 +12,7 @@ public struct AntigravityAdapter: AgentAdapter {
 
     public static func prompt(for request: TurnRequest) -> String {
         guard request.isFirstTurn, !request.rules.isEmpty else { return request.prompt }
-        return "[토론 규칙: 이 대화가 끝날 때까지 지킨다]\n\(request.rules)\n\n\(request.prompt)"
+        return L("[토론 규칙: 이 대화가 끝날 때까지 지킨다]", in: request.resolvedLanguage) + "\n\(request.rules)\n\n\(request.prompt)"
     }
 
     /// 단계별 설정. `protectedPaths`는 가릴 파일과 폴더의 절대 경로다.
@@ -90,7 +90,7 @@ public struct AntigravityAdapter: AgentAdapter {
                 }
                 return .activity(label)
             }
-            if type == "subagent" { return .activity("하위 작업 중") }
+            if type == "subagent" { return .activity(L("하위 작업 중")) }
             return nil
         case "result":
             guard let result = object["result"] as? [String: Any] else { return nil }
@@ -111,7 +111,8 @@ public struct AntigravityAdapter: AgentAdapter {
                       let denied = result["denied_actions"] as? [[String: Any]], !denied.isEmpty {
                 // 물어볼 사람이 없는 실행에서는 허락이 필요한 도구가 자동으로 거부되고 차례가 빈 채로 끝난다.
                 let names = denied.compactMap { $0["display_name"] as? String ?? $0["action"] as? String }
-                text = "허락되지 않은 작업(\(names.joined(separator: ", ")))을 하려다 거부되어 답 없이 끝났습니다. 권한 단계를 올리거나, 작업 폴더 안에서만 일하도록 다시 시켜 주세요."
+                text = L("허락되지 않은 작업(%@)을 하려다 거부되어 답 없이 끝났습니다. 권한 단계를 올리거나, 작업 폴더 안에서만 일하도록 다시 시켜 주세요.",
+                         names.joined(separator: ", "))
                 ok = false
             }
             return .result(text: text, ok: ok, usage: usage)
@@ -122,12 +123,12 @@ public struct AntigravityAdapter: AgentAdapter {
 
     static func stepLabel(_ tool: String) -> String {
         let name = tool.lowercased()
-        if name.contains("search_web") || name.contains("url") || name.contains("browser") { return "웹 찾는 중" }
-        if name.contains("write") || name.contains("replace") || name.contains("edit") || name.contains("sed") { return "파일 수정 중" }
-        if name.contains("command") { return "명령 실행 중" }
-        if name.contains("grep") || name.contains("find") || name.contains("list") { return "파일 찾는 중" }
-        if name.contains("read") || name.contains("view") { return "파일 읽는 중" }
-        return "작업 중"
+        if name.contains("search_web") || name.contains("url") || name.contains("browser") { return L("웹 찾는 중") }
+        if name.contains("write") || name.contains("replace") || name.contains("edit") || name.contains("sed") { return L("파일 수정 중") }
+        if name.contains("command") { return L("명령 실행 중") }
+        if name.contains("grep") || name.contains("find") || name.contains("list") { return L("파일 찾는 중") }
+        if name.contains("read") || name.contains("view") { return L("파일 읽는 중") }
+        return L("작업 중")
     }
 
     public func run(_ request: TurnRequest) -> AsyncThrowingStream<AgentEvent, Error> {
@@ -135,7 +136,7 @@ public struct AntigravityAdapter: AgentAdapter {
         let prompt = Self.prompt(for: request)
         // 글이 비면 agy가 대화형 화면을 띄우려 든다.
         guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return AsyncThrowingStream { $0.finish(throwing: AdapterError("보낼 글이 비어 있습니다")) }
+            return AsyncThrowingStream { $0.finish(throwing: AdapterError(L("보낼 글이 비어 있습니다"))) }
         }
         var protected: [String] = []
         if request.permission != .talk {
@@ -158,7 +159,7 @@ public struct AntigravityAdapter: AgentAdapter {
             case .activity(let note):
                 return [.activity(note)]
             case .result(let text, let ok, let usage):
-                if !ok { throw AdapterError(text.isEmpty ? "Antigravity가 오류로 끝났습니다" : text) }
+                if !ok { throw AdapterError(text.isEmpty ? L("Antigravity가 오류로 끝났습니다") : text) }
                 state.set(text)
                 return usage.map { [.usage($0)] } ?? []
             }

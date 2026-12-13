@@ -23,19 +23,19 @@ public enum Permission: String, Codable, CaseIterable, Sendable, Comparable {
 
     public var label: String {
         switch self {
-        case .talk: return "대화만"
-        case .read: return "읽기"
-        case .edit: return "편집"
-        case .run: return "실행"
+        case .talk: return L("대화만")
+        case .read: return L("읽기")
+        case .edit: return L("편집")
+        case .run: return L("실행")
         }
     }
 
     public var detail: String {
         switch self {
-        case .talk: return "도구 없이 아는 것만으로 말합니다"
-        case .read: return "웹을 검색하고 작업 폴더를 읽습니다"
-        case .edit: return "읽기에 더해 작업 폴더의 파일을 고칩니다"
-        case .run: return "편집에 더해 작업 폴더에서 명령을 실행합니다"
+        case .talk: return L("도구 없이 아는 것만으로 말합니다")
+        case .read: return L("웹을 검색하고 작업 폴더를 읽습니다")
+        case .edit: return L("읽기에 더해 작업 폴더의 파일을 고칩니다")
+        case .run: return L("편집에 더해 작업 폴더에서 명령을 실행합니다")
         }
     }
 
@@ -204,10 +204,10 @@ public enum AttentionReason: Codable, Sendable, Equatable {
 
     public var title: String {
         switch self {
-        case .maxRounds: return "정해 둔 라운드 안에 합의하지 못했어요"
-        case .repeatedIssues: return "같은 쟁점이 반복되고 있어요"
-        case .soloReview: return "합의안을 검토해 주세요"
-        case .agentFailed(let name): return "\(name) 실행에 실패했어요"
+        case .maxRounds: return L("정해 둔 라운드 안에 합의하지 못했어요")
+        case .repeatedIssues: return L("같은 쟁점이 반복되고 있어요")
+        case .soloReview: return L("합의안을 검토해 주세요")
+        case .agentFailed(let name): return L("%@ 실행에 실패했어요", name)
         }
     }
 }
@@ -235,6 +235,9 @@ public struct Session: Identifiable, Codable, Sendable {
     public var createdAt: Date
     /// 저장 폴더 이름 (~/Documents/Parley 아래).
     public var folderName: String?
+    /// 토론에 쓰는 언어. 에이전트에게 보내는 규칙과 결과물의 언어가 된다. 예전 기록에는 없고, 없으면 한국어다.
+    public var language: Language?
+    public var resolvedLanguage: Language { language ?? .korean }
 
     public init(topic: String = "", background: String = "", workFolder: String? = nil,
                 participants: [Participant] = [], maxRounds: Int = 4) {
@@ -255,6 +258,7 @@ public struct Session: Identifiable, Codable, Sendable {
         self.goalDocument = nil
         self.scribeID = nil
         self.createdAt = Date()
+        self.language = Localizer.language
         self.folderName = nil
     }
 

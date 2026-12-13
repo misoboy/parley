@@ -132,13 +132,13 @@ public struct ClaudeAdapter: AgentAdapter {
 
     static func toolLabel(_ name: String) -> String {
         switch name {
-        case "Read": return "파일 읽는 중"
-        case "Glob", "Grep": return "파일 찾는 중"
-        case "WebSearch": return "웹 검색 중"
-        case "WebFetch": return "웹 페이지 읽는 중"
-        case "Edit", "Write": return "파일 수정 중"
-        case "Bash": return "명령 실행 중"
-        default: return "\(name) 사용 중"
+        case "Read": return L("파일 읽는 중")
+        case "Glob", "Grep": return L("파일 찾는 중")
+        case "WebSearch": return L("웹 검색 중")
+        case "WebFetch": return L("웹 페이지 읽는 중")
+        case "Edit", "Write": return L("파일 수정 중")
+        case "Bash": return L("명령 실행 중")
+        default: return L("%@ 사용 중", name)
         }
     }
 
@@ -173,7 +173,7 @@ public struct ClaudeAdapter: AgentAdapter {
             case .tool(let name):
                 return [.activity(Self.toolLabel(name))]
             case .result(let text, let isError):
-                if isError { throw AdapterError(text.isEmpty ? "Claude가 오류로 끝났습니다" : text) }
+                if isError { throw AdapterError(text.isEmpty ? L("Claude가 오류로 끝났습니다") : text) }
                 state.set(text)
                 return Self.parseUsage(line: line).map { [.usage($0)] } ?? []
             }

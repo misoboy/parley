@@ -78,7 +78,7 @@ public final class DebateEngine {
         new.lastSeenIndex = 0
         session.participants.append(new)
         live[new.id] = .idle
-        if session.phase != .idle { systemNote("새 참가자가 합류했습니다: \(new.name)") }
+        if session.phase != .idle { systemNote(L("새 참가자가 합류했습니다: %@", in: session.resolvedLanguage, new.name)) }
         persist()
     }
 
@@ -90,7 +90,7 @@ public final class DebateEngine {
         if index < session.turnIndex { session.turnIndex -= 1 }
         if session.scribeID == id { session.scribeID = nil }
         live[id] = nil
-        if session.phase != .idle { systemNote("참가자가 토론에서 빠졌습니다: \(name)") }
+        if session.phase != .idle { systemNote(L("참가자가 토론에서 빠졌습니다: %@", in: session.resolvedLanguage, name)) }
         persist()
     }
 
@@ -125,6 +125,8 @@ public final class DebateEngine {
         guard session.phase == .idle,
               !session.topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !session.participants.isEmpty else { return }
+        // 토론 언어는 시작할 때의 화면 언어로 정하고, 끝날 때까지 바꾸지 않는다.
+        session.language = Localizer.language
         store?.assignFolder(to: &session)
         session.phase = .running
         startLoop()
@@ -166,7 +168,7 @@ public final class DebateEngine {
     public func interject(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        session.messages.append(Message(speakerName: "사회자", kind: .moderation, round: session.round, text: trimmed))
+        session.messages.append(Message(speakerName: L("사회자", in: session.resolvedLanguage), kind: .moderation, round: session.round, text: trimmed))
         persist()
     }
 
@@ -181,7 +183,7 @@ public final class DebateEngine {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         session.rulings.append(trimmed)
-        session.messages.append(Message(speakerName: "사회자", kind: .ruling, round: session.round, text: trimmed))
+        session.messages.append(Message(speakerName: L("사회자", in: session.resolvedLanguage), kind: .ruling, round: session.round, text: trimmed))
         resumeFromAttention(extraRounds: extraRounds)
     }
 
@@ -197,23 +199,23 @@ public final class DebateEngine {
         session.attention = nil
         attentionDuringFinalize = false
         session.phase = .finalizing
-        systemNote(session.hasConsensus ? "결과물을 작성합니다." : "사회자가 토론을 마무리했습니다. 결과물을 작성합니다.")
+        systemNote(session.hasConsensus ? L("결과물을 작성합니다.", in: session.resolvedLanguage) : L("사회자가 토론을 마무리했습니다. 결과물을 작성합니다.", in: session.resolvedLanguage))
         startLoop()
     }
 
     public func approveDocument() {
         guard session.phase == .awaitingApproval, session.goalDocument != nil else { return }
         session.phase = .done
-        systemNote("결과물을 승인하고 저장했습니다.")
+        systemNote(L("결과물을 승인하고 저장했습니다.", in: session.resolvedLanguage))
         persist()
     }
 
     public func requestRevision(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard session.phase == .awaitingApproval, !trimmed.isEmpty else { return }
-        revisionRequests = ["사회자: \(trimmed)"]
-        session.messages.append(Message(speakerName: "사회자", kind: .moderation, round: session.round,
-                                        text: "문서 수정 요청: \(trimmed)"))
+        revisionRequests = [L("사회자: %@", in: session.resolvedLanguage, trimmed)]
+        session.messages.append(Message(speakerName: L("사회자", in: session.resolvedLanguage), kind: .moderation, round: session.round,
+                                        text: L("문서 수정 요청: %@", in: session.resolvedLanguage, trimmed)))
         session.phase = .finalizing
         startLoop()
     }
@@ -318,7 +320,7 @@ public final class DebateEngine {
 
     private func reachConsensus() {
         session.phase = .finalizing
-        systemNote("참가자 전원이 합의했습니다. 결과물을 작성합니다.")
+        systemNote(L("참가자 전원이 합의했습니다. 결과물을 작성합니다.", in: session.resolvedLanguage))
     }
 
     private func openingRound() async {
@@ -412,7 +414,7 @@ public final class DebateEngine {
             return
         }
         let isRevision = !revisionRequests.isEmpty
-        let prompt = isRevision ? Prompts.revise(requests: revisionRequests) : Prompts.finalDocument(session)
+        let prompt = isRevision ? Prompts.revise(requests: revisionRequests, language: session.resolvedLanguage) : Prompts.finalDocument(session)
         revisionRequests = []
 
         let draft = await speak(scribe.id, prompt: prompt, kind: .document, expectsVerdict: false, mode: .none)
@@ -427,7 +429,7 @@ public final class DebateEngine {
         if !isRevision && session.participants.count > 1 {
             var requests: [String] = []
             for reviewer in session.participants where reviewer.id != scribe.id {
-                let review = await speak(reviewer.id, prompt: Prompts.review(document: session.goalDocument ?? ""),
+                let review = await speak(reviewer.id, prompt: Prompts.review(document: session.goalDocument ?? "", language: session.resolvedLanguage),
                                          mode: .none)
                 if Task.isCancelled { return }
                 if review.verdict?.status == .object {
@@ -435,7 +437,7 @@ public final class DebateEngine {
                 }
             }
             if !requests.isEmpty {
-                let revised = await speak(scribe.id, prompt: Prompts.revise(requests: requests), kind: .document,
+                let revised = await speak(scribe.id, prompt: Prompts.revise(requests: requests, language: session.resolvedLanguage), kind: .document,
                                           expectsVerdict: false, mode: .none)
                 if Task.isCancelled { return }
                 if revised.ok, !revised.interrupted, !revised.text.isEmpty {
@@ -511,13 +513,13 @@ public final class DebateEngine {
                 (display, verdict) = VerdictParser.parse(final)
                 if verdict == nil {
                     // 판정 블록이 빠졌으면 한 번만 다시 받는다.
-                    if let retry = try? await runAdapter(for: id, prompt: Prompts.verdictRetry, onEvent: { _ in }) {
+                    if let retry = try? await runAdapter(for: id, prompt: Prompts.verdictRetry(language: session.resolvedLanguage), onEvent: { _ in }) {
                         verdict = VerdictParser.parse(retry).verdict
                     }
                 }
             }
             if display.isEmpty && verdict == nil {
-                throw AdapterError("빈 응답을 받았습니다")
+                throw AdapterError(L("빈 응답을 받았습니다", in: session.resolvedLanguage))
             }
 
             updateMessage(messageID) { message in
@@ -540,7 +542,7 @@ public final class DebateEngine {
         } catch {
             let interrupted = error is CancellationError || Task.isCancelled
             let shown = expectsVerdict ? VerdictParser.streamingDisplay(box.text) : box.text
-            let note = interrupted ? "(중단됨)" : "⚠︎ \(error.localizedDescription)"
+            let note = interrupted ? L("(중단됨)", in: session.resolvedLanguage) : "⚠︎ \(error.localizedDescription)"
             updateMessage(messageID) { message in
                 message.text = shown.isEmpty ? note : shown + "\n\n" + note
                 message.isStreaming = false
@@ -553,7 +555,7 @@ public final class DebateEngine {
 
     private func runAdapter(for id: UUID, prompt: String,
                             onEvent: @escaping @MainActor (AgentEvent) -> Void) async throws -> String {
-        guard let participant = participant(id) else { throw AdapterError("참가자를 찾지 못했습니다") }
+        guard let participant = participant(id) else { throw AdapterError(L("참가자를 찾지 못했습니다", in: session.resolvedLanguage)) }
         let request = makeRequest(participant, prompt: prompt)
         let adapter = adapters.adapter(for: participant.kind)
 
@@ -642,11 +644,13 @@ public final class DebateEngine {
         var request = TurnRequest(kind: participant.kind, model: participant.model, permission: participant.permission,
                                   cliSessionID: participant.cliSessionID, isFirstTurn: !participant.hasStarted,
                                   prompt: prompt,
-                                  rules: Prompts.rules(for: participant, hasWorkspace: workFolderURL != nil),
+                                  rules: Prompts.rules(for: participant, hasWorkspace: workFolderURL != nil,
+                                                       language: session.resolvedLanguage),
                                   history: participant.privateLog,
                                   cwd: cwd, executable: runtime.executables[participant.kind],
                                   environment: runtime.environment, ollamaURL: runtime.ollamaURL)
         request.protectedPatterns = runtime.protectedPatterns
+        request.language = session.resolvedLanguage
         return request
     }
 

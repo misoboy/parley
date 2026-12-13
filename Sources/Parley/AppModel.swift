@@ -10,6 +10,7 @@ final class AppModel {
             guard settings != oldValue else { return }
             settings.save()
             if settings.appearance != oldValue.appearance { applyAppearance() }
+            if settings.language != oldValue.language { applyLanguage() }
             // 가릴 파일 목록 같은 값은 진행 중인 토론에도 바로 반영한다.
             if settings.protectedPatterns != oldValue.protectedPatterns {
                 for engine in engines.values { engine.runtime.protectedPatterns = settings.protectedPatterns }
@@ -30,6 +31,9 @@ final class AppModel {
     init() {
         let loaded = AppSettings.load()
         settings = loaded
+        // 첫 화면과 첫 토론이 고른 언어로 만들어지도록 엔진보다 먼저 정한다.
+        Localizer.language = Self.resolvedLanguage(for: loaded)
+        language = Localizer.language
         engine = DebateEngine(session: Session(maxRounds: loaded.maxRounds), store: store)
         engines[engine.session.id] = engine
         refreshSessions()
@@ -37,6 +41,24 @@ final class AppModel {
             await self?.detect()
             self?.addDefaultAgentIfNeeded()
         }
+    }
+
+    // MARK: 언어
+
+    /// 지금 화면 언어. 바뀌면 화면 전체를 다시 그린다 (`ContentView`가 이 값을 id로 쓴다).
+    private(set) var language: Language = .korean
+
+    /// 개발용 훅 `PARLEY_LANG=en|ko`가 있으면 저장된 설정보다 먼저 따른다.
+    private static func resolvedLanguage(for settings: AppSettings) -> Language {
+        if let forced = ProcessInfo.processInfo.environment["PARLEY_LANG"], let language = Language(rawValue: forced) {
+            return language
+        }
+        return Localizer.resolve(settings.language)
+    }
+
+    func applyLanguage() {
+        Localizer.language = Self.resolvedLanguage(for: settings)
+        language = Localizer.language
     }
 
     // MARK: 테마
@@ -92,8 +114,8 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "선택"
-        panel.message = "에이전트가 읽고 토론할 작업 폴더를 고르세요"
+        panel.prompt = L("선택")
+        panel.message = L("에이전트가 읽고 토론할 작업 폴더를 고르세요")
         if panel.runModal() == .OK, let url = panel.url { setWorkFolder(url.path) }
     }
 

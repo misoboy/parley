@@ -87,6 +87,12 @@ How an agent remembers earlier turns differs:
 
 Hidden files are handled by `WorkspaceScan`, which finds the files in the work folder that match the user's patterns. Adapters then deny them in whatever form the CLI understands: deny rules for tools, and sandbox read denials for commands.
 
+## Languages
+
+Korean is the source language. Interface strings are written as `L("한국어")` and looked up in the English tables under `Sources/ParleyCore/Localization/` when the app language is English. `Localizer.language` holds the current language; `AppModel` sets it from Settings, and the root view is rebuilt when it changes.
+
+A debate records its language in `Session.language` when it starts. `Prompts.swift` keeps Korean and English text side by side and picks by that value, so the agents debate and write the result in the debate's language even if the interface language changes later.
+
 ## Storage
 
 A debate is a folder under `~/Parley` (or `PARLEY_HOME`):

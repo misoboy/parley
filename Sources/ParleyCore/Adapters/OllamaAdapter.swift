@@ -35,11 +35,11 @@ public struct OllamaAdapter: AgentAdapter {
             let task = Task {
                 do {
                     guard let model = request.model, !model.isEmpty else {
-                        throw AdapterError("Ollama 모델이 정해지지 않았습니다")
+                        throw AdapterError(L("Ollama 모델이 정해지지 않았습니다"))
                     }
                     _ = model
                     guard let url = URL(string: request.ollamaURL)?.appendingPathComponent("api/chat") else {
-                        throw AdapterError("Ollama 주소가 잘못됐습니다")
+                        throw AdapterError(L("Ollama 주소가 잘못됐습니다"))
                     }
                     var urlRequest = URLRequest(url: url)
                     urlRequest.httpMethod = "POST"
@@ -60,7 +60,7 @@ public struct OllamaAdapter: AgentAdapter {
                         if let usage = Self.parseUsage(line: line) { continuation.yield(.usage(usage)) }
                     }
                     if status != 200 && collected.isEmpty {
-                        throw AdapterError("Ollama 서버가 \(status)로 응답했습니다")
+                        throw AdapterError(L("Ollama 서버가 %lld로 응답했습니다", status))
                     }
                     continuation.yield(.finished(collected))
                     continuation.finish()

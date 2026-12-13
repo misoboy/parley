@@ -8,15 +8,17 @@ public struct PlainCLIAdapter: AgentAdapter {
 
     /// 세션을 이어 가지 않으므로 규칙과 이전 대화를 한 프롬프트로 합친다.
     public static func composedPrompt(for request: TurnRequest) -> String {
+        // 표지는 규칙과 같은 언어(토론의 언어)로 적는다.
+        let lang = request.resolvedLanguage
         var parts: [String] = []
-        if !request.rules.isEmpty { parts.append("[규칙]\n\(request.rules)") }
+        if !request.rules.isEmpty { parts.append(L("[규칙]", in: lang) + "\n\(request.rules)") }
         if !request.history.isEmpty {
             let log = request.history.map { turn in
-                (turn.role == "assistant" ? "[내 이전 발언]\n" : "[받은 내용]\n") + turn.content
+                (turn.role == "assistant" ? L("[내 이전 발언]", in: lang) : L("[받은 내용]", in: lang)) + "\n" + turn.content
             }.joined(separator: "\n\n")
-            parts.append("[지금까지의 대화]\n\(log)")
+            parts.append(L("[지금까지의 대화]", in: lang) + "\n\(log)")
         }
-        parts.append("[이번 요청]\n\(request.prompt)")
+        parts.append(L("[이번 요청]", in: lang) + "\n\(request.prompt)")
         return parts.joined(separator: "\n\n")
     }
 

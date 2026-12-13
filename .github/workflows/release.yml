@@ -1,0 +1,57 @@
+name: Release
+
+# v0.2.0 같은 태그를 올리면 태그의 소스로 DMG를 만들어 그 릴리스에 붙인다.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dmg:
+    name: Build and publish the DMG
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the VERSION file
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match VERSION ($VERSION)"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Check that every interface string has English
+        run: python3 scripts/check-l10n.py
+      - name: Test
+        run: ./scripts/test.sh
+      - name: Build the universal app
+        run: PARLEY_UNIVERSAL=1 ./scripts/bundle.sh release
+      - name: Check architectures and signature
+        run: |
+          ARCHS="$(lipo -archs build/Parley.app/Contents/MacOS/Parley | tr ' ' '\n' | sort | xargs)"
+          echo "architectures: $ARCHS"
+          test "$ARCHS" = "arm64 x86_64"
+          codesign --verify --strict build/Parley.app
+      - name: Make the DMG
+        run: ./scripts/make-dmg.sh
+      - name: Write release notes
+        run: python3 scripts/release-notes.py "$VERSION" > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          FILES=("build/Parley-$VERSION.dmg" "build/Parley-$VERSION.dmg.sha256")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --verify-tag --title "Parley $VERSION" --notes-file notes.md
+          fi

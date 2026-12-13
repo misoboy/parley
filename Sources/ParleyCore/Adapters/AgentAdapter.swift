@@ -66,6 +66,9 @@ public struct TurnRequest: Sendable {
     public var ollamaURL: String
     /// 읽기와 수정을 막을 파일 이름 패턴.
     public var protectedPatterns: [String] = []
+    /// 토론의 언어. 어댑터가 프롬프트에 덧붙이는 표지("[규칙]" 등)를 이 언어로 적는다. 없으면 앱의 언어를 따른다.
+    public var language: Language?
+    public var resolvedLanguage: Language { language ?? Localizer.language }
 
     /// 패턴을 `Read(...)` 같은 권한 규칙으로 바꾼다. 폴더 맨 위와 하위 폴더 모두에 걸리게 두 벌씩 만든다.
     public func denyRules(tools: [String]) -> [String] {
@@ -136,7 +139,7 @@ extension AsyncThrowingStream where Element == AgentEvent, Failure == Error {
                             finish: @escaping @Sendable (String) throws -> String) -> Self {
         AsyncThrowingStream { continuation in
             guard let executable = request.executable else {
-                continuation.finish(throwing: AdapterError("실행 파일을 찾지 못했습니다"))
+                continuation.finish(throwing: AdapterError(L("실행 파일을 찾지 못했습니다")))
                 return
             }
             let task = Task {

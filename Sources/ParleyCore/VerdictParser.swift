@@ -107,11 +107,12 @@ public enum VerdictParser {
 
     static func status(from text: String) -> Verdict.Status? {
         let lower = text.lowercased().trimmingCharacters(in: .whitespaces)
-        if lower.contains("disagree") || lower.contains("object") || lower.contains("반대") || lower.contains("이견") {
+        // 아래 한국어 낱말은 화면 문구가 아니라 에이전트의 답에서 찾는 값이다. 번역하지 않는다.
+        if lower.contains("disagree") || lower.contains("object") || lower.contains("반대") || lower.contains("이견") { // l10n:ignore
             return .object
         }
-        if lower.contains("agree") || lower.contains("동의") { return .agree }
-        if lower.contains("propos") || lower.contains("제안") { return .propose }
+        if lower.contains("agree") || lower.contains("동의") { return .agree } // l10n:ignore
+        if lower.contains("propos") || lower.contains("제안") { return .propose } // l10n:ignore
         return nil
     }
 }

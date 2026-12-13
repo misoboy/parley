@@ -28,12 +28,12 @@ struct TopicBar: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("오늘의 안건")
+            Text(L("오늘의 안건"))
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(Palette.brandColor)
                 .kerning(0.8)
 
-            TextField("무엇을 토론해서 만들어 낼까요?", text: Binding(get: { session.topic }, set: { engine.setTopic($0) }),
+            TextField(L("무엇을 토론해서 만들어 낼까요?"), text: Binding(get: { session.topic }, set: { engine.setTopic($0) }),
                       axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(.title, design: .rounded).weight(.semibold))
@@ -46,7 +46,7 @@ struct TopicBar: View {
 
             if showDetails {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("배경 설명").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(L("배경 설명")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     TextEditor(text: Binding(get: { session.background }, set: { engine.setBackground($0) }))
                         .font(.body)
                         .frame(height: 72)
@@ -62,19 +62,19 @@ struct TopicBar: View {
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { showDetails.toggle() }
                 } label: {
-                    Label(showDetails ? "배경 접기" : "배경 설명 추가",
+                    Label(showDetails ? L("배경 접기") : L("배경 설명 추가"),
                           systemImage: showDetails ? "chevron.up" : "text.alignleft")
                 }
                 .buttonStyle(SoftButtonStyle())
 
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.secondary)
-                    Menu(session.isUnlimited ? "라운드 무제한" : "최대 \(session.maxRounds)라운드") {
+                    Menu(session.isUnlimited ? L("라운드 무제한") : L("최대 %lld라운드", session.maxRounds)) {
                         ForEach([2, 3, 4, 5, 6, 8, 10, 15, 20], id: \.self) { count in
-                            Button("최대 \(count)라운드") { engine.setMaxRounds(count) }
+                            Button(L("최대 %lld라운드", count)) { engine.setMaxRounds(count) }
                         }
                         Divider()
-                        Button("무제한: 합의하거나 내가 멈출 때까지") { engine.setMaxRounds(0) }
+                        Button(L("무제한: 합의하거나 내가 멈출 때까지")) { engine.setMaxRounds(0) }
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
@@ -88,7 +88,7 @@ struct TopicBar: View {
                 Button {
                     engine.start()
                 } label: {
-                    Label("토론 시작", systemImage: "play.fill")
+                    Label(L("토론 시작"), systemImage: "play.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .keyboardShortcut(.return, modifiers: .command)
@@ -121,27 +121,27 @@ struct TopicBar: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("작업 폴더 없음").foregroundStyle(.secondary)
-                    Text("폴더를 정하면 에이전트가 그 안의 코드와 문서를 읽고 토론합니다")
+                    Text(L("작업 폴더 없음")).foregroundStyle(.secondary)
+                    Text(L("폴더를 정하면 에이전트가 그 안의 코드와 문서를 읽고 토론합니다"))
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
-            Menu(session.workFolder == nil ? "폴더 정하기" : "바꾸기") {
+            Menu(session.workFolder == nil ? L("폴더 정하기") : L("바꾸기")) {
                 let recents = model.recentWorkFolders
                 if !recents.isEmpty {
-                    Section("최근 폴더") {
+                    Section(L("최근 폴더")) {
                         ForEach(recents, id: \.self) { path in
                             Button((path as NSString).abbreviatingWithTildeInPath) { model.setWorkFolder(path) }
                         }
                     }
                 }
-                Button("폴더 고르기…") { model.pickWorkFolder() }
+                Button(L("폴더 고르기…")) { model.pickWorkFolder() }
                 if session.workFolder != nil {
                     Divider()
-                    Button("작업 폴더 없이 진행") { model.setWorkFolder(nil) }
+                    Button(L("작업 폴더 없이 진행")) { model.setWorkFolder(nil) }
                 }
             }
             .fixedSize()
@@ -171,10 +171,10 @@ struct TopicBar: View {
 
                 if let folder = session.workFolder {
                     Pill(text: (folder as NSString).lastPathComponent, icon: "folder.fill", tint: .secondary)
-                        .help("작업 폴더: \(folder)")
+                        .help(L("작업 폴더: %@", folder))
                 }
                 if let usage = session.totalUsage {
-                    UsageBadge(usage: usage, prefix: "전체 ")
+                    UsageBadge(usage: usage, prefix: L("전체 "))
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
                         .background(Capsule().fill(Color.primary.opacity(0.05)))
@@ -189,15 +189,15 @@ struct TopicBar: View {
         let current = session.isUnlimited ? max(session.round, 1) : min(max(session.round, 1), session.maxRounds)
         return HStack(spacing: 6) {
             if session.isUnlimited {
-                Text("라운드 \(current)")
+                Text(L("라운드 %lld", current))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Image(systemName: "infinity")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Palette.brandColor)
-                    .help("라운드 제한 없이 합의하거나 멈출 때까지 진행합니다")
+                    .help(L("라운드 제한 없이 합의하거나 멈출 때까지 진행합니다"))
             } else {
-                Text("라운드 \(current)/\(session.maxRounds)")
+                Text(L("라운드 %lld/%lld", current, session.maxRounds))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 HStack(spacing: 3) {
@@ -218,7 +218,7 @@ struct TopicBar: View {
     private var consensusMeter: some View {
         let agreed = session.participants.filter { $0.stance == .agree }.count
         return HStack(spacing: 6) {
-            Text("동의 \(agreed)/\(session.participants.count)")
+            Text(L("동의 %lld/%lld", agreed, session.participants.count))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(agreed == session.participants.count ? Palette.agree : .secondary)
             HStack(spacing: 3) {
@@ -251,7 +251,7 @@ struct TopicBar: View {
                 Button {
                     engine.pause()
                 } label: {
-                    Label(engine.pauseRequested ? "발언 끝나면 멈춤" : "일시정지", systemImage: "pause.fill")
+                    Label(engine.pauseRequested ? L("발언 끝나면 멈춤") : L("일시정지", context: "button"), systemImage: "pause.fill")
                 }
                 .buttonStyle(SoftButtonStyle())
                 .disabled(engine.pauseRequested)
@@ -262,7 +262,7 @@ struct TopicBar: View {
                 Button {
                     engine.resume()
                 } label: {
-                    Label("이어서 진행", systemImage: "play.fill")
+                    Label(L("이어서 진행"), systemImage: "play.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(session.participants.isEmpty)
@@ -277,7 +277,7 @@ struct TopicBar: View {
                     Image(systemName: "folder")
                 }
                 .buttonStyle(SoftButtonStyle())
-                .help("저장 폴더 열기")
+                .help(L("저장 폴더 열기"))
             }
         }
     }
@@ -286,9 +286,9 @@ struct TopicBar: View {
         Button {
             engine.stop()
         } label: {
-            Label("정지", systemImage: "stop.fill")
+            Label(L("정지"), systemImage: "stop.fill")
         }
         .buttonStyle(SoftButtonStyle(tint: .red))
-        .help("진행 중인 발언까지 바로 끊습니다")
+        .help(L("진행 중인 발언까지 바로 끊습니다"))
     }
 }

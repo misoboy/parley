@@ -13,7 +13,7 @@
 
 A macOS app where the AI agents installed on your Mac debate a topic and work out a polished result together. They check and correct each other's drafts until they agree, and you sit in as the moderator: step in when they get stuck, or make the call yourself.
 
-![Two agents debating in Parley until they agree on a result](docs/images/demo.gif)
+![Two agents debating in Parley until they agree on a result](docs/images/demo-en.gif)
 
 *A real debate between Claude and Antigravity, sped up.*
 
@@ -27,13 +27,32 @@ Parley runs the agent command-line tools you already have and are logged in to. 
 
 ## Requirements
 
-- macOS 14 or later
-- A Swift 6 toolchain: Xcode 16 or later, or just the Command Line Tools (`xcode-select --install`)
+- macOS 14 or later, on Apple silicon or Intel
 - At least one supported agent CLI, installed and logged in
 
-There is no prebuilt download yet. You build it from source, which takes about a minute.
+## Download
 
-## Build and run
+Get `Parley-x.y.z.dmg` from the [latest release](https://github.com/misoboy/parley/releases/latest), open it and drag Parley into Applications.
+
+### First open
+
+Parley is not signed with a paid Apple developer certificate, so macOS blocks it the first time you open it. You allow it once:
+
+1. Open Parley. macOS says it cannot be opened. Click **Done**.
+2. Open **System Settings**, go to **Privacy & Security**, scroll down and click **Open Anyway** next to the Parley message.
+3. Confirm with your password or Touch ID.
+
+Or run this in Terminal and then open Parley normally. Use it too if macOS says the app is damaged:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Parley.app
+```
+
+Each release has a `.sha256` file next to the DMG. Check your download with `shasum -a 256 -c Parley-x.y.z.dmg.sha256`. The DMG is built from the tagged source by [a public workflow](.github/workflows/release.yml), not on anyone's own machine.
+
+## Build from source
+
+You need a Swift 6 toolchain: Xcode 16 or later, or just the Command Line Tools (`xcode-select --install`). It takes about a minute.
 
 ```sh
 git clone https://github.com/misoboy/parley.git
@@ -42,7 +61,7 @@ cd parley
 open build/Parley.app
 ```
 
-Run the tests with `./scripts/test.sh`.
+An app you build yourself opens without the first-open step. Run the tests with `./scripts/test.sh`.
 
 ## How a debate works
 
@@ -102,11 +121,15 @@ Parley starts agent CLIs on your machine and, if you allow it, lets one of them 
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 
+## Languages
+
+The interface and the debate itself are available in English and Korean. Parley follows your Mac's language, and you can fix it in Settings. A debate keeps the language it was started in: the agents argue and write the final document in that language.
+
 ## Themes
 
 Parley is dark by default. Switch to light, or follow the system appearance, from the button at the top of the sidebar or in Settings.
 
-![Parley in the light theme](docs/images/light.png)
+![Parley in the light theme](docs/images/light-en.png)
 
 ## Where things are stored
 
@@ -118,14 +141,14 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 ## Known limits
 
 - macOS only. See the roadmap for Windows and Linux.
-- The interface is in Korean only. Translation is on the roadmap.
-- The app is not signed by Apple, so there is no download to hand out yet.
+- The download is not signed or notarized by Apple, so the first open takes an extra step. See [First open](#first-open).
+- The Intel build has only been run under Rosetta so far, not on an Intel Mac.
 - Long debates on large folders use a lot of tokens. The token count is on every card.
 
 ## Roadmap
 
 - Verify the Grok, Gemini and Codex adapters
-- English interface and localization
+- More interface languages (Korean and English are built in)
 - Register an agent that is not on the built-in list
 - Show reviewers the diff made by the agent with Edit permission
 - Hand the agreed result to an agent to carry out

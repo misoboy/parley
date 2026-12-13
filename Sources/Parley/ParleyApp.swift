@@ -8,6 +8,8 @@ struct ParleyApp: App {
     var body: some Scene {
         WindowGroup("Parley") {
             ContentView()
+                // 언어를 바꾸면 문구를 전부 다시 읽도록 화면을 새로 만든다. 진행 중인 토론은 모델이 들고 있어 끊기지 않는다.
+                .id(model.language)
                 .environment(model)
                 .frame(minWidth: 980, minHeight: 640)
         }
@@ -15,13 +17,14 @@ struct ParleyApp: App {
         .defaultSize(width: 1360, height: 880)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("새 토론") { model.newSession() }
+                Button(L("새 토론")) { model.newSession() }
                     .keyboardShortcut("n")
             }
         }
 
         Settings {
             SettingsView()
+                .id(model.language)
                 .environment(model)
         }
     }
@@ -49,12 +52,24 @@ struct ContentView: View {
 struct SessionSidebar: View {
     @Environment(AppModel.self) private var model
 
-    private static let dateFormatter: DateFormatter = {
+    /// 언어마다 날짜 적는 법이 달라 포매터를 따로 둔다. 하나를 두 언어에 돌려 쓰지 않는다.
+    private static let koreanDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = "M월 d일 HH:mm"
+        formatter.dateFormat = "M월 d일 HH:mm" // l10n:ignore
         return formatter
     }()
+
+    private static let englishDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "MMM d, HH:mm"
+        return formatter
+    }()
+
+    private static func dateFormatter(for language: Language) -> DateFormatter {
+        language == .english ? englishDateFormatter : koreanDateFormatter
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,7 +78,7 @@ struct SessionSidebar: View {
                     AppMark(size: 30)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Parley").font(.system(.title3, design: .rounded).weight(.heavy))
-                        Text("AI 토론으로 결과물 만들기").font(.caption2).foregroundStyle(.secondary)
+                        Text(L("AI 토론으로 결과물 만들기")).font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                     ThemeMenu()
@@ -71,7 +86,7 @@ struct SessionSidebar: View {
                 Button {
                     model.newSession()
                 } label: {
-                    Label("새 토론", systemImage: "plus")
+                    Label(L("새 토론"), systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(BrandButtonStyle())
@@ -81,7 +96,7 @@ struct SessionSidebar: View {
             .padding(.bottom, 12)
 
             HStack {
-                Text("지난 토론")
+                Text(L("지난 토론"))
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -104,7 +119,7 @@ struct SessionSidebar: View {
                             Image(systemName: "bubble.left.and.bubble.right")
                                 .font(.title2)
                                 .foregroundStyle(.tertiary)
-                            Text("끝낸 토론이 여기에 쌓입니다")
+                            Text(L("끝낸 토론이 여기에 쌓입니다"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -114,7 +129,7 @@ struct SessionSidebar: View {
                     ForEach(model.summaries) { summary in
                         SessionRow(summary: summary,
                                    isSelected: summary.sessionID == model.engine.session.id,
-                                   date: Self.dateFormatter.string(from: summary.createdAt))
+                                   date: Self.dateFormatter(for: model.language).string(from: summary.createdAt))
                     }
                 }
                 .padding(.horizontal, 8)
@@ -195,10 +210,10 @@ struct SessionRow: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .contextMenu {
-            Button("Finder에서 보기") {
+            Button(L("Finder에서 보기")) {
                 NSWorkspace.shared.open(model.store.folderURL(summary.folderName))
             }
-            Button("삭제", role: .destructive) { model.delete(summary) }
+            Button(L("삭제"), role: .destructive) { model.delete(summary) }
         }
     }
 }
@@ -241,7 +256,7 @@ struct ThemeMenu: View {
     var body: some View {
         @Bindable var model = model
         Menu {
-            Picker("테마", selection: $model.settings.appearance) {
+            Picker(L("테마"), selection: $model.settings.appearance) {
                 ForEach(AppAppearance.allCases, id: \.self) { appearance in
                     Label(appearance.label, systemImage: icon(appearance)).tag(appearance)
                 }
@@ -255,6 +270,6 @@ struct ThemeMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("테마: \(model.settings.appearance.label)")
+        .help(L("테마: %@", model.settings.appearance.label))
     }
 }

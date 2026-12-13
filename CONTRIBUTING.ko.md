@@ -8,7 +8,7 @@
 
 - **에이전트 검증.** Grok, Gemini, Codex 어댑터는 실제 CLI로 돌려 보지 못했습니다. 설치해 둔 것이 있다면 써 보고 되는 것과 안 되는 것을 알려 주세요. [docs/adding-an-agent.md](docs/adding-an-agent.md)를 참고하세요.
 - **호환성 깨짐 신고.** 에이전트 CLI는 옵션과 출력 형식이 자주 바뀝니다. 업데이트 뒤 Parley가 안 되면 "Agent compatibility" 이슈로 CLI 버전과 함께 알려 주세요.
-- **화면 번역.** 지금은 화면이 한국어뿐입니다.
+- **언어 추가와 번역 개선.** 한국어와 영어가 들어 있습니다. 영어 번역은 `Sources/ParleyCore/Localization/`에 있습니다.
 - **버그 수정과 화면 개선.** `good first issue` 표시가 붙은 이슈는 작고 독립적입니다.
 - **토론 방식 개선.** 에이전트가 따르는 규칙은 `Sources/ParleyCore/Prompts.swift`에 있습니다.
 
@@ -63,7 +63,7 @@ PARLEY_SNAPSHOT=/tmp/shot \
 1. 저장소를 포크하고 `main`에서 브랜치를 만듭니다.
 2. 한 가지 주제에 집중합니다. 주제 하나에 풀 리퀘스트 하나.
 3. 엔진, 파서, 어댑터를 고치면 테스트를 추가하거나 고칩니다. CLI 출력을 이벤트로 바꾸는 코드와 권한 단계를 CLI 옵션으로 바꾸는 코드에는 테스트가 있어야 합니다.
-4. `./scripts/test.sh`를 돌립니다. 통과해야 합니다. 테스트가 어느 줄까지 닿는지 보려면 `./scripts/test.sh --enable-code-coverage`를 돌린 뒤 `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`를 실행합니다.
+4. `./scripts/test.sh`와 `python3 scripts/check-l10n.py`를 돌립니다. 둘 다 통과해야 합니다. 테스트가 어느 줄까지 닿는지 보려면 `./scripts/test.sh --enable-code-coverage`를 돌린 뒤 `python3 scripts/coverage.py "$(swift test --show-codecov-path)"`를 실행합니다.
 5. 화면을 바꿨다면 전과 후 화면을 붙입니다.
 6. 풀 리퀘스트를 열고 양식을 채웁니다.
 
@@ -76,7 +76,10 @@ PARLEY_SNAPSHOT=/tmp/shot \
 
 ### 화면 문구
 
-- 화면 문구는 지금은 한국어입니다. 개발자가 아닌 사람도 이해하는 쉬운 말로 씁니다.
+- 원문은 한국어입니다. 문구는 `L("한국어")`로 쓰고, 영어는 `Sources/ParleyCore/Localization/English+*.swift`의 표에 추가합니다. 두 언어 모두 개발자가 아닌 사람도 이해하는 쉬운 말로 씁니다.
+- 값이 들어가면 `L("%@ 모델", name)`처럼 씁니다. 글은 `%@`, 정수는 `%lld`입니다. 키 안에 Swift 보간을 넣지 않습니다.
+- `python3 scripts/check-l10n.py`가 감싸지 않은 문구와 영어가 없는 문구를 찾아 줍니다. CI에서도 돕니다.
+- 에이전트에게 보내는 글(`Prompts.swift`)은 한국어와 영어를 나란히 둡니다. 둘을 함께 고칩니다.
 - 가운뎃점(`·`)으로 단어를 잇지 않습니다. 쉼표나 "와/과"를 씁니다.
 
 ### 권한과 샌드박스에 닿는 변경

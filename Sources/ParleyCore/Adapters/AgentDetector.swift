@@ -8,10 +8,10 @@ public enum AgentStatus: String, Sendable, Codable {
 
     public var label: String {
         switch self {
-        case .ready: return "사용 가능"
-        case .needsLogin: return "로그인 필요"
-        case .serverDown: return "서버 꺼짐"
-        case .notInstalled: return "미설치"
+        case .ready: return L("사용 가능")
+        case .needsLogin: return L("로그인 필요")
+        case .serverDown: return L("서버 꺼짐")
+        case .notInstalled: return L("미설치")
         }
     }
 }

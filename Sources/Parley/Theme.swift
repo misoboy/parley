@@ -209,9 +209,9 @@ struct Pill: View {
 extension Verdict.Status {
     var label: String {
         switch self {
-        case .propose: return "합의안 제시"
-        case .agree: return "동의"
-        case .object: return "이견"
+        case .propose: return L("합의안 제시")
+        case .agree: return L("동의")
+        case .object: return L("이견")
         }
     }
 
@@ -350,24 +350,31 @@ struct SoftButtonStyle: ButtonStyle {
     }
 }
 
-/// 토큰 수를 짧게 적는다. 1234 → "1.2천", 1234567 → "123.5만".
-func formatTokens(_ count: Int) -> String {
+/// 토큰 수를 짧게 적는다. 한국어는 1234 → "1.2천", 1234567 → "123.5만", 영어는 "1.2k", "72k", "1.2M".
+/// 단위를 나누는 자리가 언어마다 달라(만과 k, M) 번역 표가 아니라 여기서 갈라 적는다.
+func formatTokens(_ count: Int, language: Language = Localizer.language) -> String {
     if count < 1000 { return "\(count)" }
-    if count < 10_000 { return String(format: "%.1f천", Double(count) / 1000) }
-    if count < 1_000_000 { return String(format: "%.1f만", Double(count) / 10_000) }
-    return String(format: "%.0f만", Double(count) / 10_000)
+    if language == .english {
+        // 반올림해서 "10.0k"나 "1000k"가 되는 값은 다음 단위로 넘긴다.
+        if count < 9_950 { return String(format: "%.1fk", Double(count) / 1000) }
+        if count < 999_500 { return String(format: "%.0fk", Double(count) / 1000) }
+        return String(format: "%.1fM", Double(count) / 1_000_000)
+    }
+    if count < 10_000 { return String(format: "%.1f천", Double(count) / 1000) } // l10n:ignore
+    if count < 1_000_000 { return String(format: "%.1f만", Double(count) / 10_000) } // l10n:ignore
+    return String(format: "%.0f만", Double(count) / 10_000) // l10n:ignore
 }
 
 extension TokenUsage {
-    var summary: String { "\(formatTokens(total)) 토큰" }
+    var summary: String { L("%@ 토큰", formatTokens(total)) }
 
     /// 마우스를 올리면 보이는 자세한 내역.
     var detail: String {
-        var lines = ["입력 \(input.formatted()) (그중 캐시에서 읽음 \(cached.formatted()))",
-                     "출력 \(output.formatted())",
-                     "\(turns)번의 차례를 합친 값"]
+        var lines = [L("입력 %@ (그중 캐시에서 읽음 %@)", input.formatted(), cached.formatted()),
+                     L("출력 %@", output.formatted()),
+                     L("%lld번의 차례를 합친 값", turns)]
         if let costUSD {
-            lines.append(String(format: "정가 기준 약 $%.2f (구독이면 실제 청구액과 다릅니다)", costUSD))
+            lines.append(L("정가 기준 약 $%.2f (구독이면 실제 청구액과 다릅니다)", costUSD))
         }
         return lines.joined(separator: "\n")
     }
@@ -393,8 +400,8 @@ struct CopyButton: View {
             HStack(spacing: 4) {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 11, weight: .semibold))
-                if let label { Text(copied ? "복사됨" : label) }
-                else if copied { Text("복사됨").font(.caption.weight(.medium)) }
+                if let label { Text(copied ? L("복사됨") : label) }
+                else if copied { Text(L("복사됨")).font(.caption.weight(.medium)) }
             }
             .foregroundStyle(copied ? Palette.agree : Color.secondary)
             .padding(.horizontal, label == nil ? 6 : 0)
@@ -402,7 +409,7 @@ struct CopyButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("전체 내용을 복사합니다")
+        .help(L("전체 내용을 복사합니다"))
     }
 }
 
@@ -423,14 +430,14 @@ struct UsageBadge: View {
 extension SessionPhase {
     var label: String {
         switch self {
-        case .idle: return "준비"
-        case .running: return "토론 중"
-        case .paused: return "일시정지"
-        case .needsUser: return "사회자 차례"
-        case .finalizing: return "결과물 작성 중"
-        case .awaitingApproval: return "승인 대기"
-        case .done: return "완료"
-        case .stopped: return "중단됨"
+        case .idle: return L("준비")
+        case .running: return L("토론 중")
+        case .paused: return L("일시정지")
+        case .needsUser: return L("사회자 차례")
+        case .finalizing: return L("결과물 작성 중")
+        case .awaitingApproval: return L("승인 대기")
+        case .done: return L("완료")
+        case .stopped: return L("중단됨")
         }
     }
 

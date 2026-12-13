@@ -17,7 +17,7 @@ struct BottomBar: View {
             case .idle:
                 idleHint
             case .running:
-                interjectBar(placeholder: "끼어들기: 각 에이전트의 다음 차례에 전달됩니다")
+                interjectBar(placeholder: L("끼어들기: 각 에이전트의 다음 차례에 전달됩니다"))
             case .paused, .stopped:
                 pausedBar
             case .needsUser:
@@ -25,7 +25,7 @@ struct BottomBar: View {
             case .finalizing:
                 HStack(spacing: 10) {
                     TypingDots(color: Palette.brandColor)
-                    Text("결과물을 쓰고 서로 확인하는 중입니다").fontWeight(.medium)
+                    Text(L("결과물을 쓰고 서로 확인하는 중입니다")).fontWeight(.medium)
                     Spacer()
                 }
                 .padding(.horizontal, 4)
@@ -66,16 +66,16 @@ struct BottomBar: View {
             if let first = blocked.first {
                 Label(first, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Palette.rulingColor)
             } else if session.participants.isEmpty {
-                Text(model.isDetecting ? "설치된 에이전트를 찾는 중입니다" : "+ 버튼으로 에이전트를 넣어 주세요")
+                Text(model.isDetecting ? L("설치된 에이전트를 찾는 중입니다") : L("+ 버튼으로 에이전트를 넣어 주세요"))
                     .foregroundStyle(.secondary)
             } else if session.workFolder != nil,
                       case let blind = session.participants.filter({ !engine.canReadWorkspace($0) }), !blind.isEmpty {
-                Label("작업 폴더를 읽지 못하는 참가자: \(blind.map(\.name).joined(separator: ", ")). 다른 참가자가 인용한 내용만 보고 판단합니다.",
+                Label(L("작업 폴더를 읽지 못하는 참가자: %@. 다른 참가자가 인용한 내용만 보고 판단합니다.", blind.map(\.name).joined(separator: ", ")),
                       systemImage: "eye.slash.fill")
                     .foregroundStyle(Palette.rulingColor)
             } else {
                 Image(systemName: "keyboard").foregroundStyle(.tertiary)
-                Text("⌘↩ 로 시작합니다. 에이전트는 + 버튼으로 더 넣을 수 있습니다.")
+                Text(L("⌘↩ 로 시작합니다. 에이전트는 + 버튼으로 더 넣을 수 있습니다."))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -99,7 +99,7 @@ struct BottomBar: View {
             }
             .buttonStyle(.plain)
             .disabled(trimmed.isEmpty)
-            .help("보내기")
+            .help(L("보내기"))
         }
     }
 
@@ -111,19 +111,19 @@ struct BottomBar: View {
 
     private var pausedBar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            interjectBar(placeholder: "남길 말이 있으면 적어 두세요. 이어서 진행하면 전달됩니다")
+            interjectBar(placeholder: L("남길 말이 있으면 적어 두세요. 이어서 진행하면 전달됩니다"))
             HStack(spacing: 8) {
-                Label(session.phase == .stopped ? "토론을 중단했습니다" : "잠시 멈췄습니다",
+                Label(session.phase == .stopped ? L("토론을 중단했습니다") : L("잠시 멈췄습니다"),
                       systemImage: session.phase.icon)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("여기서 마무리하고 결과물 쓰기") { engine.finishNow() }
+                Button(L("여기서 마무리하고 결과물 쓰기")) { engine.finishNow() }
                     .buttonStyle(SoftButtonStyle())
                     .disabled(session.round == 0 || engine.isRunning)
                 Button {
                     engine.resume()
                 } label: {
-                    Label("이어서 진행", systemImage: "play.fill")
+                    Label(L("이어서 진행"), systemImage: "play.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(session.participants.isEmpty)
@@ -144,7 +144,7 @@ struct BottomBar: View {
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(Palette.ruling))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("사회자 차례")
+                    Text(L("사회자 차례"))
                         .font(.system(.caption, design: .rounded).weight(.bold))
                         .foregroundStyle(Palette.rulingColor)
                     Text(reason.title).font(.system(.title3, design: .rounded).weight(.bold))
@@ -173,19 +173,19 @@ struct BottomBar: View {
 
     private var soloReview: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("고칠 점을 적어 보내거나, 지금 합의안으로 확정하세요. + 버튼으로 다른 에이전트를 불러 토론시킬 수도 있습니다.")
+            Text(L("고칠 점을 적어 보내거나, 지금 합의안으로 확정하세요. + 버튼으로 다른 에이전트를 불러 토론시킬 수도 있습니다."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            inputField("의견이나 답을 적어 주세요", lines: 1...5, onSubmit: sendModeration)
+            inputField(L("의견이나 답을 적어 주세요"), lines: 1...5, onSubmit: sendModeration)
             HStack(spacing: 8) {
                 Spacer()
-                Button("이대로 확정") { engine.finishNow() }
+                Button(L("이대로 확정")) { engine.finishNow() }
                     .buttonStyle(SoftButtonStyle(tint: Palette.agree))
                     .disabled(session.currentProposal == nil)
                 Button {
                     sendModeration()
                 } label: {
-                    Label(session.participants.count > 1 ? "토론 시작" : "의견 보내기", systemImage: "paperplane.fill")
+                    Label(session.participants.count > 1 ? L("토론 시작") : L("의견 보내기"), systemImage: "paperplane.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(trimmed.isEmpty && session.participants.count == 1)
@@ -195,20 +195,20 @@ struct BottomBar: View {
 
     private var agentFailed: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("오류 내용은 위 발언에 표시돼 있습니다. 로그인이나 설치 상태를 확인한 뒤 다시 시도하거나, 카드의 … 메뉴에서 그 에이전트를 내보내고 계속하세요.")
+            Text(L("오류 내용은 위 발언에 표시돼 있습니다. 로그인이나 설치 상태를 확인한 뒤 다시 시도하거나, 카드의 … 메뉴에서 그 에이전트를 내보내고 계속하세요."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
                 Spacer()
-                Button("다시 감지") { Task { await model.detect() } }
+                Button(L("다시 감지")) { Task { await model.detect() } }
                     .buttonStyle(SoftButtonStyle())
-                Button("여기서 마무리하고 결과물 쓰기") { engine.finishNow() }
+                Button(L("여기서 마무리하고 결과물 쓰기")) { engine.finishNow() }
                     .buttonStyle(SoftButtonStyle())
                     .disabled(session.round == 0)
                 Button {
                     engine.continueDebate(extraRounds: 0)
                 } label: {
-                    Label("다시 시도", systemImage: "arrow.clockwise")
+                    Label(L("다시 시도"), systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(session.participants.isEmpty)
@@ -235,17 +235,17 @@ struct BottomBar: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.object.opacity(0.10)))
             }
 
-            inputField("중재 의견이나 결정을 적어 주세요", lines: 2...6)
+            inputField(L("중재 의견이나 결정을 적어 주세요"), lines: 2...6)
 
             HStack(spacing: 8) {
                 if session.isUnlimited {
-                    Label("라운드 무제한", systemImage: "infinity")
+                    Label(L("라운드 무제한"), systemImage: "infinity")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.secondary)
-                        Stepper("\(extraRounds)라운드 더", value: $extraRounds, in: 1...10).fixedSize()
+                        Stepper(L("%lld라운드 더", extraRounds), value: $extraRounds, in: 1...10).fixedSize()
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
@@ -254,29 +254,29 @@ struct BottomBar: View {
 
                 Spacer()
 
-                Button("마무리") { engine.finishNow() }
+                Button(L("마무리")) { engine.finishNow() }
                     .buttonStyle(SoftButtonStyle())
-                    .help("남은 이견을 기록하고 결과물을 씁니다")
-                Button("그냥 계속") { engine.continueDebate(extraRounds: extraRounds) }
+                    .help(L("남은 이견을 기록하고 결과물을 씁니다"))
+                Button(L("그냥 계속")) { engine.continueDebate(extraRounds: extraRounds) }
                     .buttonStyle(SoftButtonStyle())
-                    .help("의견 없이 라운드만 더 줍니다")
+                    .help(L("의견 없이 라운드만 더 줍니다"))
                 Button {
                     sendModeration()
                 } label: {
-                    Label("중재", systemImage: "bubble.left.and.bubble.right.fill")
+                    Label(L("중재"), systemImage: "bubble.left.and.bubble.right.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(trimmed.isEmpty)
-                .help("방향을 제시하고 토론을 이어 갑니다")
+                .help(L("방향을 제시하고 토론을 이어 갑니다"))
                 Button {
                     engine.rule(trimmed, extraRounds: extraRounds)
                     text = ""
                 } label: {
-                    Label("결정", systemImage: "checkmark.seal.fill")
+                    Label(L("결정"), systemImage: "checkmark.seal.fill")
                 }
                 .buttonStyle(BrandButtonStyle(gradient: Palette.ruling))
                 .disabled(trimmed.isEmpty)
-                .help("구속력 있는 결정으로 기록하고, 에이전트는 그 위에서 마무리합니다")
+                .help(L("구속력 있는 결정으로 기록하고, 에이전트는 그 위에서 마무리합니다"))
             }
         }
     }
@@ -301,24 +301,24 @@ struct BottomBar: View {
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(Palette.agree))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("마지막 확인")
+                    Text(L("마지막 확인"))
                         .font(.system(.caption, design: .rounded).weight(.bold))
                         .foregroundStyle(Palette.agree)
-                    Text("오른쪽의 결과물을 확인해 주세요")
+                    Text(L("오른쪽의 결과물을 확인해 주세요"))
                         .font(.system(.title3, design: .rounded).weight(.bold))
                 }
                 Spacer()
                 Button {
-                    engine.requestRevision(Prompts.plainRewriteRequest)
+                    engine.requestRevision(Prompts.plainRewriteRequest(language: session.resolvedLanguage))
                 } label: {
-                    Label("쉬운 말로 다시 쓰기", systemImage: "text.bubble")
+                    Label(L("쉬운 말로 다시 쓰기"), systemImage: "text.bubble")
                 }
                 .buttonStyle(SoftButtonStyle())
-                .help("전문 용어와 코드 이름을 풀어서, 처음 읽는 사람도 이해할 수 있게 다시 씁니다")
+                .help(L("전문 용어와 코드 이름을 풀어서, 처음 읽는 사람도 이해할 수 있게 다시 씁니다"))
             }
             HStack(spacing: 8) {
-                inputField("고칠 점이 있으면 적어 주세요")
-                Button("수정 요청") {
+                inputField(L("고칠 점이 있으면 적어 주세요"))
+                Button(L("수정 요청")) {
                     engine.requestRevision(trimmed)
                     text = ""
                 }
@@ -327,7 +327,7 @@ struct BottomBar: View {
                 Button {
                     engine.approveDocument()
                 } label: {
-                    Label("승인하고 저장", systemImage: "checkmark")
+                    Label(L("승인하고 저장"), systemImage: "checkmark")
                 }
                 .buttonStyle(BrandButtonStyle(gradient: LinearGradient(colors: [Color(hex: 0x22C55E), Color(hex: 0x14B8A6)],
                                                                        startPoint: .topLeading, endPoint: .bottomTrailing)))
@@ -341,7 +341,7 @@ struct BottomBar: View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.seal.fill").font(.title3).foregroundStyle(Palette.agree)
             VStack(alignment: .leading, spacing: 1) {
-                Text("결과물을 저장했습니다").fontWeight(.semibold)
+                Text(L("결과물을 저장했습니다")).fontWeight(.semibold)
                 if let folder = session.folderName {
                     Text((model.store.folderURL(folder).path as NSString).abbreviatingWithTildeInPath)
                         .font(.caption)
@@ -357,22 +357,22 @@ struct BottomBar: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(document, forType: .string)
                 } label: {
-                    Label("결과물 복사", systemImage: "doc.on.doc")
+                    Label(L("결과물 복사"), systemImage: "doc.on.doc")
                 }
                 .buttonStyle(SoftButtonStyle())
             }
             if let folder = session.folderName {
-                Button("결과물 열기") {
+                Button(L("결과물 열기")) {
                     NSWorkspace.shared.open(model.store.resultURL(folder))
                 }
                 .buttonStyle(SoftButtonStyle())
-                Button("폴더 열기") { NSWorkspace.shared.open(model.store.folderURL(folder)) }
+                Button(L("폴더 열기")) { NSWorkspace.shared.open(model.store.folderURL(folder)) }
                     .buttonStyle(SoftButtonStyle())
             }
             Button {
                 model.newSession()
             } label: {
-                Label("새 토론", systemImage: "plus")
+                Label(L("새 토론"), systemImage: "plus")
             }
             .buttonStyle(BrandButtonStyle())
         }

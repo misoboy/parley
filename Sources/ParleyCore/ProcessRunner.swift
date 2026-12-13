@@ -5,7 +5,7 @@ public struct ProcessFailure: Error, LocalizedError, Sendable {
     public let stderr: String
     public var errorDescription: String? {
         let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "프로세스가 코드 \(exitCode)로 끝났습니다" : trimmed
+        return trimmed.isEmpty ? L("프로세스가 코드 %lld로 끝났습니다", Int(exitCode)) : trimmed
     }
 }
 
