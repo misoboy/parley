@@ -38,6 +38,8 @@ jobs:
         run: |
           PARLEY_UNIVERSAL=1 ./scripts/bundle.sh release
           ./scripts/make-dmg.sh
+      - name: Check that the built app starts and shows its window
+        run: ./scripts/smoke-test.sh
       - uses: actions/upload-artifact@v7
         with:
           name: dmg

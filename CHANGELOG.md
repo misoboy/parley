@@ -16,6 +16,11 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 ### Changed
 
 - The version number now lives in the `VERSION` file and is read by the build script
+- The app no longer restores saved window state at launch and always opens its main window. Window size and position are still remembered
+
+### Fixed
+
+- An app built against the macOS 15 SDK or later, as the release build is, could start without any window
 
 ## [0.1.0] - 2026-12-13
 

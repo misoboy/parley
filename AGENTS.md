@@ -65,7 +65,10 @@ The version is the one line in `VERSION`; `scripts/bundle.sh` reads it. Pushing 
 
 ```sh
 PARLEY_UNIVERSAL=1 ./scripts/bundle.sh release && ./scripts/make-dmg.sh
+./scripts/smoke-test.sh        # starts build/Parley.app and waits for its window
 ```
+
+The app built on CI is linked against the runner's SDK and can behave differently from a local Command Line Tools build (it once started without a window). Before tagging, download the `dmg` artifact from the CI run on `main` and run `./scripts/smoke-test.sh <path to that Parley.app>`.
 
 ## License and origin
 

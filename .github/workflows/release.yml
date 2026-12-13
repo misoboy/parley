@@ -40,6 +40,8 @@ jobs:
           echo "architectures: $ARCHS"
           test "$ARCHS" = "arm64 x86_64"
           codesign --verify --strict build/Parley.app
+      - name: Check that the built app starts and shows its window
+        run: ./scripts/smoke-test.sh
       - name: Make the DMG
         run: ./scripts/make-dmg.sh
       - name: Write release notes

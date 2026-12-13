@@ -5,6 +5,13 @@ import ParleyCore
 struct ParleyApp: App {
     @ViewState private var model = AppModel()
 
+    init() {
+        // 저장된 창 상태를 복원하지 않고 항상 기본 창을 띄운다.
+        // macOS 15 SDK 이상으로 빌드하면(배포용 빌드) 저장된 상태를 따라가다 창 없이 뜨는 일이 실제로 있었다.
+        // 창 크기와 위치는 복원과 별개로 기억된다.
+        UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+    }
+
     var body: some Scene {
         WindowGroup("Parley") {
             ContentView()
