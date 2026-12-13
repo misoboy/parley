@@ -1,0 +1,65 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository. Human contributors should start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## What this is
+
+Parley is a macOS app (SwiftUI, Swift package, no third-party dependencies) where local AI agent CLIs debate a topic and agree on a result, with the user as moderator. Design and data flow are in [docs/architecture.md](docs/architecture.md).
+
+## Commands
+
+```sh
+./scripts/test.sh              # run tests. Use this, not plain `swift test`
+./scripts/bundle.sh debug      # build build/Parley.app
+swift build                    # quick compile check
+```
+
+All three must keep working with the Command Line Tools alone. Do not add anything that needs Xcode.
+
+## Layout
+
+- `Sources/ParleyCore`: engine, models, prompts, storage, agent adapters. No interface code.
+- `Sources/Parley`: the SwiftUI app. Shared colors and components are in `Theme.swift`.
+- `Tests/ParleyCoreTests`: engine tests with a fake agent, parser and detector tests.
+- `docs/adding-an-agent.md`: how to add or verify an agent adapter.
+
+## Rules
+
+1. **Write `@ViewState`, never `@State`.** The `@State` macro plugin ships only with Xcode. See `Sources/Parley/ViewState.swift`.
+2. **No new dependencies.** The package has none.
+3. **Permissions are a promise.** An agent must never be able to do more than the level the user picked.
+   - Map every permission level to explicit CLI flags and settings. Never rely on a CLI's default mode.
+   - Do not loosen a deny rule, sandbox setting or `maxPermission` without a test and a note on how it was checked against the real CLI.
+   - Do not set `verified: true` for an agent you have not run against the real CLI, including the blocked cases in `docs/adding-an-agent.md`.
+4. **Test what you parse.** Code that turns CLI output into events, or a permission level into flags, needs a test in `Tests/ParleyCoreTests`. Keep that logic in static functions so it can be tested without starting a process.
+5. **Never use real secrets.** Test against a throwaway folder with made-up values.
+6. **Do not touch the user's data.** Debates live in `~/Parley`. When you run the app, set `PARLEY_HOME` to a temporary folder.
+7. **Interface text is Korean, in plain words.** Do not join words with the middle dot (`·`). Avoid placeholders like `이(가)`: reword the sentence instead.
+8. **Repeating animations use `TimelineView`**, not an implicit `repeatForever` animation, which also loops layout changes.
+9. **Custom-styled menus use `PillPicker`** (a button with a popover). The system strips custom backgrounds from `Menu` labels.
+
+## Checking your work
+
+- Run `./scripts/test.sh` before you finish. It must pass.
+- You cannot click the interface, but you can look at it. Start the built binary with environment hooks and read the PNG it writes:
+
+  ```sh
+  PARLEY_HOME=/tmp/parley-dev PARLEY_SNAPSHOT=/tmp/shot PARLEY_WINDOW=1280x800 \
+    "$(swift build -c release --show-bin-path)/Parley"
+  ```
+
+  The window is saved to `/tmp/shot-latest.png` every two seconds. Other hooks (start a debate, open a saved one, pick a theme, open Settings) are listed at the top of `Sources/Parley/DebugHooks.swift`.
+- A real debate spends the user's tokens. Use small models and `PARLEY_MAX_ROUNDS=2` unless asked otherwise.
+- Stop only the process you started, by its process ID. The user may be running their own copy of the app.
+
+## When you change behavior
+
+- Update `README.md` and `README.ko.md` together. They carry the same content.
+- If a permission limit changes, update `SECURITY.md` too.
+- Add a line to `CHANGELOG.md` under Unreleased.
+
+## Commits and pull requests
+
+- Short imperative subject: "Add Codex adapter", "Fix round counter when unlimited".
+- One topic per pull request. Fill in `.github/PULL_REQUEST_TEMPLATE.md`.
+- Do not commit `build/`, `.build/` or anything from `~/Parley`.
