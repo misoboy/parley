@@ -4,6 +4,11 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+
+- Command-line front end (`ParleyCLI`) for running a debate in a terminal
+- Linux CI job: the engine and the command-line front end build and pass the tests outside macOS
+
 ## [0.2.1] - 2026-12-29
 
 ### Fixed

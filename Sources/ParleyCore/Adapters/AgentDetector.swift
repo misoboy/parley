@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public enum AgentStatus: String, Sendable, Codable {
     case ready         // 사용 가능
@@ -58,28 +61,38 @@ public struct AgentDetector: Sendable {
         self.overrides = overrides
         self.ollamaURL = ollamaURL
         self.homeDirectory = homeDirectory
-        self.environment = environment ?? ProcessRunner.childEnvironment(path: searchPaths.joined(separator: ":"))
+        self.environment = environment ?? ProcessRunner.childEnvironment(path: searchPaths.joined(separator: ProcessRunner.pathSeparator))
     }
 
     // MARK: 실행 파일 찾기
+
+    /// 로그인 셸 경로. macOS는 zsh, Linux는 보통 bash나 sh이고 Windows에는 없을 수 있다.
+    static func loginShell(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        var candidates: [String] = []
+        if let shell = environment["SHELL"], !shell.isEmpty { candidates.append(shell) }
+        candidates += ["/bin/zsh", "/bin/bash", "/bin/sh"]
+        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
 
     /// Finder에서 띄운 앱은 셸 PATH를 못 받으므로 로그인 셸에 물어보고, 잘 알려진 위치도 더한다.
     public static func resolveSearchPaths() async -> [String] {
         var paths: [String] = []
         let home = NSHomeDirectory()
         if let env = ProcessInfo.processInfo.environment["PATH"] {
-            paths += env.split(separator: ":").map(String.init)
+            paths += env.split(separator: Character(ProcessRunner.pathSeparator)).map(String.init)
         }
-        for flags in ["-lic", "-lc"] {
-            if let out = await ProcessRunner.capture(executable: URL(fileURLWithPath: "/bin/zsh"),
-                                                     arguments: [flags, "printf '%s' \"$PATH\""],
-                                                     timeout: 5),
-               out.exitCode == 0 {
-                // 셸 시작 문구가 섞일 수 있어 마지막 줄만 쓴다.
-                let last = out.stdout.split(separator: "\n").last.map(String.init) ?? ""
-                if last.contains("/") {
-                    paths += last.split(separator: ":").map(String.init)
-                    break
+        if let shell = loginShell() {
+            for flags in ["-lic", "-lc"] {
+                if let out = await ProcessRunner.capture(executable: URL(fileURLWithPath: shell),
+                                                         arguments: [flags, "printf '%s' \"$PATH\""],
+                                                         timeout: 5),
+                   out.exitCode == 0 {
+                    // 셸 시작 문구가 섞일 수 있어 마지막 줄만 쓴다.
+                    let last = out.stdout.split(separator: "\n").last.map(String.init) ?? ""
+                    if last.contains("/") {
+                        paths += last.split(separator: Character(ProcessRunner.pathSeparator)).map(String.init)
+                        break
+                    }
                 }
             }
         }
