@@ -46,3 +46,25 @@ import Testing
         } catch { #expect(error.localizedDescription == "고장") }
     }
 }
+
+/// 프로세스가 끝나기 전에 먼저 나온 줄이 바로 전달되어야 한다.
+@Test func linesArriveBeforeProcessExits() async throws {
+    let shell = URL(fileURLWithPath: "/bin/sh")
+    let started = Date()
+    var firstElapsed: TimeInterval?
+    var received: [String] = []
+
+    for try await line in ProcessRunner.lines(
+        executable: shell,
+        arguments: ["-c", "printf 'first\\n'; sleep 1.5; printf 'second\\n'"]
+    ) {
+        if firstElapsed == nil {
+            firstElapsed = Date().timeIntervalSince(started)
+        }
+        received.append(line)
+    }
+
+    let elapsed = try #require(firstElapsed)
+    #expect(received == ["first", "second"])
+    #expect(elapsed < 0.8)
+}

@@ -63,6 +63,18 @@ open build/Parley.app
 
 An app you build yourself opens without the first-open step. Run the tests with `./scripts/test.sh`.
 
+### Command-line front end
+
+`ParleyCLI` runs a debate in a terminal without the SwiftUI app. It builds and runs on macOS and Linux with a Swift 6 toolchain (Windows is not yet tested).
+
+```sh
+swift build
+swift run ParleyCLI --list-agents
+swift run ParleyCLI --topic "Which database should we pick?" --agent claude --agent ollama:gemma --rounds 4
+```
+
+Repeat `--agent <name[:model]>` to add participants. Use `--rounds 0` for unlimited rounds, `--folder` for a working directory, `--home` for debate storage, and `--language ko|en` to override the interface language. During a debate, press Enter to continue or type `moderate <text>`, `rule <text>`, `finish`, or `stop` (Korean commands are also accepted).
+
 ## How a debate works
 
 1. Type a topic and start. One available agent is added for you. Add more with `+`.
@@ -140,7 +152,7 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 
 ## Known limits
 
-- macOS only. See the roadmap for Windows and Linux.
+- The SwiftUI app is macOS only; the engine and `ParleyCLI` also build on Linux. See the roadmap for Windows.
 - The download is not signed or notarized by Apple, so the first open takes an extra step. See [First open](#first-open).
 - The Intel build has only been run under Rosetta so far, not on an Intel Mac.
 - Long debates on large folders use a lot of tokens. The token count is on every card.
@@ -158,7 +170,7 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 
 Parley is macOS only today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
 
-1. **Separate the engine from the app.** The debate engine (`ParleyCore`) uses no macOS interface code. The first step is a command-line front end for it, so a debate can run in a terminal on macOS, Linux and Windows, checked by CI on each.
+1. **Separate the engine from the app.** The debate engine (`ParleyCore`) and `ParleyCLI` build and pass tests on macOS and Linux (checked by CI). Windows support is still open.
 2. **Build an interface for Windows on top of that engine.** The current interface is SwiftUI and cannot be reused there. Which technology to use is open for discussion.
 
 Two things to know before starting. The engine has not been built on Windows or Linux yet, so expect some porting work. And the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified.

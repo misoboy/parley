@@ -77,7 +77,7 @@ public func L(_ korean: String, context: String, _ arguments: CVarArg...) -> Str
 public enum EnglishTable {
     public static let all: [String: String] = {
         var merged: [String: String] = [:]
-        for table in [engine, core, shell, agentViews, sessionViews] {
+        for table in [engine, core, shell, agentViews, sessionViews, cli] {
             for (korean, english) in table where merged[korean] == nil { merged[korean] = english }
         }
         return merged

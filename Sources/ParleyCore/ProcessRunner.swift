@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 public struct ProcessFailure: Error, LocalizedError, Sendable {
     public let exitCode: Int32
@@ -21,6 +26,15 @@ final class LockedData: @unchecked Sendable {
 }
 
 public enum ProcessRunner {
+    /// PATH 목록을 나누는 문자. Windows는 세미콜론을 쓴다.
+    public static var pathSeparator: String {
+        #if os(Windows)
+        return ";"
+        #else
+        return ":"
+        #endif
+    }
+
     /// 자식 프로세스에 넘길 환경. 상위 Claude Code 세션 표시는 지우고 PATH는 찾아 둔 값으로 채운다.
     public static func childEnvironment(path: String? = nil) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
@@ -29,6 +43,20 @@ public enum ProcessRunner {
         }
         if let path { env["PATH"] = path }
         return env
+    }
+
+    /// 프로세스를 끝낸다. 리눅스에서는 스레드의 시그널 마스크를 물려받아 SIGTERM을 막아 둔
+    /// 자식이 있어, 잠시 뒤에도 살아 있으면 강제로 끝낸다.
+    private static func stop(_ process: Process) {
+        guard process.isRunning else { return }
+        process.terminate()
+        #if os(Linux)
+        let pid = process.processIdentifier
+        guard pid > 0 else { return }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+            if process.isRunning { _ = Glibc.kill(pid, SIGKILL) }
+        }
+        #endif
     }
 
     /// 실행하고 표준 출력을 줄 단위로 흘려보낸다. 스트림을 버리면 프로세스를 끝낸다.
@@ -49,7 +77,11 @@ public enum ProcessRunner {
             process.standardError = errPipe
             process.standardInput = inPipe
             // 다 읽기 전에 끝난 프로그램에 쓰면 SIGPIPE로 앱이 꺼진다. 신호 대신 쓰기 오류로 받는다.
+            #if canImport(Darwin)
             _ = fcntl(inPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+            #elseif canImport(Glibc)
+            _ = Glibc.signal(SIGPIPE, SIG_IGN)
+            #endif
 
             let exited = watchExit(process)
             do {
@@ -68,27 +100,44 @@ public enum ProcessRunner {
             }
             try? inPipe.fileHandleForWriting.close()
 
-            let reader = Task.detached {
-                do {
-                    for try await line in outPipe.fileHandleForReading.bytes.lines {
-                        continuation.yield(line)
+            // availableData는 파이프에 바이트가 들어오는 즉시 돌려주므로 실시간 출력을 유지한다.
+            let cancelled = LockedFlag()
+            Thread.detachNewThread {
+                let handle = outPipe.fileHandleForReading
+                var buffer = Data()
+                let newline = UInt8(ascii: "\n")
+                let carriageReturn = UInt8(ascii: "\r")
+                while !cancelled.isSet {
+                    let chunk = handle.availableData
+                    if chunk.isEmpty { break }
+                    buffer.append(chunk)
+                    while let cut = buffer.firstIndex(of: newline) {
+                        var lineBytes = buffer[buffer.startIndex..<cut]
+                        if lineBytes.last == carriageReturn { lineBytes = lineBytes.dropLast() }
+                        continuation.yield(String(decoding: lineBytes, as: UTF8.self))
+                        buffer.removeSubrange(buffer.startIndex...cut)
                     }
-                    wait(exited)
-                    waitBriefly(errDone)
-                    if process.terminationStatus != 0 && process.terminationReason == .exit {
-                        continuation.finish(throwing: ProcessFailure(exitCode: process.terminationStatus,
-                                                                     stderr: errData.string))
-                    } else {
-                        continuation.finish()
-                    }
-                } catch {
-                    continuation.finish(throwing: error)
+                }
+                if !cancelled.isSet && !buffer.isEmpty {
+                    var lineBytes = buffer[...]
+                    if lineBytes.last == carriageReturn { lineBytes = lineBytes.dropLast() }
+                    continuation.yield(String(decoding: lineBytes, as: UTF8.self))
+                }
+                wait(exited)
+                waitBriefly(errDone)
+                if cancelled.isSet {
+                    continuation.finish()
+                } else if process.terminationStatus != 0 && process.terminationReason == .exit {
+                    continuation.finish(throwing: ProcessFailure(exitCode: process.terminationStatus,
+                                                                 stderr: errData.string))
+                } else {
+                    continuation.finish()
                 }
             }
 
             continuation.onTermination = { _ in
-                reader.cancel()
-                if process.isRunning { process.terminate() }
+                _ = cancelled.set()
+                stop(process)
             }
         }
     }
@@ -137,7 +186,7 @@ public enum ProcessRunner {
 
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                 guard answered.set() else { return }
-                if process.isRunning { process.terminate() }
+                stop(process)
                 continuation.resume(returning: nil)
             }
         }
@@ -170,5 +219,6 @@ public enum ProcessRunner {
 final class LockedFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var flag = false
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
     func set() -> Bool { lock.lock(); defer { lock.unlock() }; if flag { return false }; flag = true; return true }
 }
