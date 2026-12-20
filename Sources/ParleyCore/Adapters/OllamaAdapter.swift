@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// 로컬 Ollama 서버의 /api/chat 을 스트리밍으로 부른다. 도구는 없고 대화 기록은 앱이 넘긴다.
 public struct OllamaAdapter: AgentAdapter {
@@ -47,11 +50,9 @@ public struct OllamaAdapter: AgentAdapter {
                     urlRequest.timeoutInterval = 600
                     urlRequest.httpBody = try JSONSerialization.data(withJSONObject: Self.body(for: request))
 
-                    let (bytes, response) = try await URLSession.shared.bytes(for: urlRequest)
-                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                     var collected = ""
-                    for try await line in bytes.lines {
-                        guard let parsed = Self.parse(line: line) else { continue }
+                    func consume(_ line: String) throws {
+                        guard let parsed = Self.parse(line: line) else { return }
                         if let error = parsed.error { throw AdapterError("Ollama: \(error)") }
                         if !parsed.text.isEmpty {
                             collected += parsed.text
@@ -59,6 +60,23 @@ public struct OllamaAdapter: AgentAdapter {
                         }
                         if let usage = Self.parseUsage(line: line) { continuation.yield(.usage(usage)) }
                     }
+
+                    #if canImport(FoundationNetworking)
+                    // 리눅스와 윈도우의 Foundation에는 스트리밍 응답(URLSession.bytes)이 없어
+                    // 응답을 한 번에 받은 뒤 줄 단위로 처리한다.
+                    let (data, response) = try await URLSession.shared.data(for: urlRequest)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    for line in String(decoding: data, as: UTF8.self).split(separator: "\n",
+                                                                            omittingEmptySubsequences: false) {
+                        try consume(String(line))
+                    }
+                    #else
+                    let (bytes, response) = try await URLSession.shared.bytes(for: urlRequest)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    for try await line in bytes.lines {
+                        try consume(line)
+                    }
+                    #endif
                     if status != 200 && collected.isEmpty {
                         throw AdapterError("Ollama 서버가 \(status)로 응답했습니다")
                     }

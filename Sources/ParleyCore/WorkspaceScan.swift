@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /// 작업 폴더를 훑어 가릴 파일과 보여 줄 파일 목록을 만든다.
 public enum WorkspaceScan {
@@ -9,14 +14,56 @@ public enum WorkspaceScan {
     ]
 
     public static func matchesAny(_ name: String, patterns: [String]) -> Bool {
-        patterns.contains { fnmatch($0, name, FNM_CASEFOLD) == 0 }
+        #if canImport(Darwin)
+        return patterns.contains { fnmatch($0, name, FNM_CASEFOLD) == 0 }
+        #elseif canImport(Glibc)
+        // glibc의 FNM_CASEFOLD는 Swift Glibc 모듈에 노출되지 않아 양쪽을 소문자로 바꿔 맞춘다.
+        return patterns.contains { fnmatch($0.lowercased(), name.lowercased(), 0) == 0 }
+        #else
+        // fnmatch가 없는 플랫폼(Windows)에서는 소문자로 바꾼 뒤 간단한 글롭으로 맞춘다.
+        return patterns.contains { glob($0.lowercased(), matches: name.lowercased()) }
+        #endif
     }
+
+    #if !canImport(Darwin) && !canImport(Glibc)
+    /// `*`와 `?`만 지원하는 최소 글롭. `*`는 어떤 문자열과도 맞는다.
+    static func glob(_ pattern: String, matches text: String) -> Bool {
+        var p = Substring(pattern)
+        var t = Substring(text)
+        while let char = p.first {
+            switch char {
+            case "*":
+                p = p.dropFirst()
+                if p.isEmpty { return true }
+                var rest = t
+                while true {
+                    if glob(String(p), matches: String(rest)) { return true }
+                    if rest.isEmpty { return false }
+                    rest = rest.dropFirst()
+                }
+            case "?":
+                guard !t.isEmpty else { return false }
+                p = p.dropFirst()
+                t = t.dropFirst()
+            default:
+                guard t.first == char else { return false }
+                p = p.dropFirst()
+                t = t.dropFirst()
+            }
+        }
+        return t.isEmpty
+    }
+    #endif
 
     /// 심볼릭 링크를 모두 푼 경로. Foundation의 풀이는 /private 를 떼어 버려서 realpath를 쓴다.
     public static func realPath(_ url: URL) -> String {
+        #if os(Windows)
+        return url.standardizedFileURL.resolvingSymlinksInPath().path
+        #else
         guard let resolved = realpath(url.path, nil) else { return url.path }
         defer { free(resolved) }
         return String(cString: resolved)
+        #endif
     }
 
     private static func walk(_ root: URL, maxDepth: Int, visitLimit: Int,

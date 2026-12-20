@@ -1,6 +1,6 @@
 # Architecture
 
-Parley is a Swift package with two targets and no third-party dependencies.
+Parley is a Swift package with no third-party dependencies. On macOS it builds the SwiftUI app; on every platform it builds the engine and the command-line front end.
 
 ```
 Sources/
@@ -19,7 +19,9 @@ Sources/
       AgentDetector.swift   finds installed agents, login state, models
       ClaudeAdapter.swift, AntigravityAdapter.swift, GrokAdapter.swift,
       OllamaAdapter.swift, PlainCLIAdapter.swift
-  Parley/                the SwiftUI app
+  ParleyCLI/             command-line front end (macOS, Linux; Windows untested)
+    ParleyCLI.swift      starts a debate, prints turns, asks the moderator
+  Parley/                the SwiftUI app (macOS only)
     ParleyApp.swift      window, sidebar
     AppModel.swift       app state shared by the views
     Theme.swift          colors, avatars, cards, buttons, small shared views

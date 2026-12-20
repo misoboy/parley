@@ -6,6 +6,8 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ### Added
 
+- Command-line front end (`ParleyCLI`) for running a debate in a terminal
+- Linux CI job: the engine and the command-line front end build and pass the tests outside macOS
 - Test coverage report for the engine, with a README badge
 - CodeQL analysis in CI
 

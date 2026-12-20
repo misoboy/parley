@@ -35,6 +35,21 @@ jobs:
       - name: Build the app bundle
         run: ./scripts/bundle.sh release
 
+  # 엔진과 명령줄 앞단은 macOS 밖에서도 빌드된다. 앱(SwiftUI)은 macOS 전용이라 빠진다.
+  linux:
+    name: Engine and CLI on Linux
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+
   # README의 커버리지 배지가 읽는 파일을 badges 브랜치에 올린다. main에 푸시할 때만 돈다.
   coverage-badge:
     name: Publish coverage badge

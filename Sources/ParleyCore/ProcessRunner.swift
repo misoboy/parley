@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 public struct ProcessFailure: Error, LocalizedError, Sendable {
     public let exitCode: Int32
@@ -21,6 +26,15 @@ final class LockedData: @unchecked Sendable {
 }
 
 public enum ProcessRunner {
+    /// PATH 목록을 나누는 문자. Windows는 세미콜론을 쓴다.
+    public static var pathSeparator: String {
+        #if os(Windows)
+        return ";"
+        #else
+        return ":"
+        #endif
+    }
+
     /// 자식 프로세스에 넘길 환경. 상위 Claude Code 세션 표시는 지우고 PATH는 찾아 둔 값으로 채운다.
     public static func childEnvironment(path: String? = nil) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
@@ -29,6 +43,19 @@ public enum ProcessRunner {
         }
         if let path { env["PATH"] = path }
         return env
+    }
+
+    /// 프로세스를 끝낸다. 리눅스에서는 스레드의 시그널 마스크를 물려받아 SIGTERM을 막아 둔
+    /// 자식이 있어, 잠시 뒤에도 살아 있으면 강제로 끝낸다.
+    static func stop(_ process: Process) {
+        guard process.isRunning else { return }
+        let pid = process.processIdentifier
+        process.terminate()
+        #if !os(Windows)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+            if process.isRunning { kill(pid, SIGKILL) }
+        }
+        #endif
     }
 
     /// 실행하고 표준 출력을 줄 단위로 흘려보낸다. 스트림을 버리면 프로세스를 끝낸다.
@@ -69,8 +96,22 @@ public enum ProcessRunner {
 
             let reader = Task.detached {
                 do {
-                    for try await line in outPipe.fileHandleForReading.bytes.lines {
-                        continuation.yield(line)
+                    // FileHandle.bytes 는 애플 플랫폼에만 있어서 직접 읽고 줄로 나눈다.
+                    var buffer = Data()
+                    while true {
+                        let chunk = try outPipe.fileHandleForReading.read(upToCount: 64 * 1024) ?? Data()
+                        if chunk.isEmpty { break }
+                        buffer.append(chunk)
+                        while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+                            var line = buffer[buffer.startIndex..<newline]
+                            if line.last == UInt8(ascii: "\r") { line = line.dropLast() }
+                            continuation.yield(String(decoding: line, as: UTF8.self))
+                            buffer.removeSubrange(buffer.startIndex...newline)
+                        }
+                    }
+                    if !buffer.isEmpty {
+                        if buffer.last == UInt8(ascii: "\r") { buffer.removeLast() }
+                        continuation.yield(String(decoding: buffer, as: UTF8.self))
                     }
                     process.waitUntilExit()
                     errPipe.fileHandleForReading.readabilityHandler = nil
@@ -87,7 +128,7 @@ public enum ProcessRunner {
 
             continuation.onTermination = { _ in
                 reader.cancel()
-                if process.isRunning { process.terminate() }
+                stop(process)
             }
         }
     }
@@ -150,7 +191,7 @@ public enum ProcessRunner {
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                 if process.isRunning {
                     timedOut.set()
-                    process.terminate()
+                    stop(process)
                 }
             }
         }

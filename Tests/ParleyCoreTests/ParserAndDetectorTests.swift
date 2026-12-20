@@ -103,9 +103,10 @@ import Testing
         #expect(sandbox["enabled"] as? Bool == true)
         #expect(sandbox["allowUnsandboxedCommands"] as? Bool == false)
         let denyRead = try #require((sandbox["filesystem"] as? [String: Any])?["denyRead"] as? [String])
-        // 샌드박스는 실제 경로로 비교하므로 /tmp 가 아니라 /private/tmp 로 적혀야 한다.
-        #expect(denyRead.contains("/private\(folder.path)/**/.env"))
-        #expect(denyRead.contains("/private\(folder.path)/**/*.pem"))
+        // 샌드박스는 심볼릭 링크를 푼 실제 경로로 비교한다 (macOS에서는 /tmp 가 /private/tmp).
+        let root = WorkspaceScan.realPath(folder)
+        #expect(denyRead.contains("\(root)/**/.env"))
+        #expect(denyRead.contains("\(root)/**/*.pem"))
         #expect(denyRead.contains("~/.ssh"))
         let network = try #require(sandbox["network"] as? [String: Any])
         #expect((network["allowedDomains"] as? [String])?.isEmpty == true)
@@ -370,7 +371,8 @@ import Testing
         #expect(await isAlive(marker))
         task.cancel()
         _ = await task.result
-        try await Task.sleep(nanoseconds: 400_000_000)
+        // SIGTERM이 막힌 자식은 잠시 뒤 SIGKILL로 끝나므로 넉넉히 기다린다.
+        try await Task.sleep(nanoseconds: 1_000_000_000)
         #expect(await isAlive(marker) == false)
     }
 

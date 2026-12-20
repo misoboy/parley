@@ -26,9 +26,11 @@ Parley runs the agent command-line tools you already have and are logged in to. 
 
 ## Requirements
 
-- macOS 14 or later
+- macOS 14 or later for the app
 - A Swift 6 toolchain: Xcode 16 or later, or just the Command Line Tools (`xcode-select --install`)
 - At least one supported agent CLI, installed and logged in
+
+The engine and the command-line front end also build on Linux with a Swift 6 toolchain. Windows has not been tried yet.
 
 There is no prebuilt download yet. You build it from source, which takes about a minute.
 
@@ -42,6 +44,18 @@ open build/Parley.app
 ```
 
 Run the tests with `./scripts/test.sh`.
+
+### Command-line front end
+
+`ParleyCLI` runs a debate in a terminal without the app, on macOS and Linux:
+
+```sh
+swift build
+swift run ParleyCLI --list-agents
+swift run ParleyCLI --topic "Which database should we use?" --agent claude --agent ollama:gemma --rounds 4
+```
+
+`--agent <name[:model]>` can be repeated, `--rounds 0` means no limit, `--folder` sets a work folder and `--home` keeps debates out of `~/Parley`. While a debate runs, press Enter to continue, or type `중재 <text>`, `결정 <text>`, `마무리` or `그만`. The command words are Korean, like the app.
 
 ## How a debate works
 
@@ -132,12 +146,12 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 
 ### Windows and Linux
 
-Parley is macOS only today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
+Parley is a macOS app today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
 
-1. **Separate the engine from the app.** The debate engine (`ParleyCore`) uses no macOS interface code. The first step is a command-line front end for it, so a debate can run in a terminal on macOS, Linux and Windows, checked by CI on each.
+1. **Separate the engine from the app.** The debate engine (`ParleyCore`) uses no macOS interface code. A command-line front end (`ParleyCLI`) now runs a debate in a terminal, and CI builds and tests the engine on Linux. Windows has not been tried yet.
 2. **Build an interface for Windows on top of that engine.** The current interface is SwiftUI and cannot be reused there. Which technology to use is open for discussion.
 
-Two things to know before starting. The engine has not been built on Windows or Linux yet, so expect some porting work. And the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified.
+One thing to know before starting: the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified. The command-line front end gives agents Read at most.
 
 ## Contributing
 
