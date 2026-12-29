@@ -73,7 +73,7 @@ swift run ParleyCLI --list-agents
 swift run ParleyCLI --topic "Which database should we pick?" --agent claude --agent ollama:gemma --rounds 4
 ```
 
-Repeat `--agent <name[:model]>` to add participants. Use `--rounds 0` for unlimited rounds, `--folder` for a working directory, `--home` for debate storage, and `--language ko|en` to override the interface language. During a debate, press Enter to continue or type `moderate <text>`, `rule <text>`, `finish`, or `stop` (Korean commands are also accepted).
+Repeat `--agent <name[:model]>` to add participants. Use `--rounds 0` for unlimited rounds, `--folder` for a working directory, `--home` for debate storage, and `--language ko|en` to override the interface language. During a debate, press Enter to continue or type `moderate <text>`, `rule <text>`, `finish`, or `stop` (Korean commands are also accepted). It uses the protected file patterns, default models and permissions, and command paths you set in the app.
 
 ## How a debate works
 
@@ -168,12 +168,12 @@ Nothing is sent anywhere by Parley itself. The agents talk to their own services
 
 ### Windows and Linux
 
-Parley is macOS only today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
+The app is macOS only today. Support for Windows and Linux is a long-term goal, and help is wanted, especially from people who can test on those systems.
 
 1. **Separate the engine from the app.** The debate engine (`ParleyCore`) and `ParleyCLI` build and pass tests on macOS and Linux (checked by CI). Windows support is still open.
 2. **Build an interface for Windows on top of that engine.** The current interface is SwiftUI and cannot be reused there. Which technology to use is open for discussion.
 
-Two things to know before starting. The engine has not been built on Windows or Linux yet, so expect some porting work. And the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified.
+Two things to know before starting. The engine has not been built on Windows yet, so expect some porting work. And the Run permission relies on each agent CLI's sandbox, which may behave differently outside macOS, so a new platform should start with Talk and Read only until its limits are verified.
 
 ## Contributing
 

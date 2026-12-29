@@ -13,6 +13,16 @@ import ucrt
 struct ParleyCLI {
     @MainActor
     static func main() async {
+        #if canImport(Glibc)
+        // 리눅스용 Foundation이 프로세스를 띄울 때 버퍼 끝을 넘겨 읽어 죽는 버그가 있다 (6.4.4까지).
+        // 메모리 아레나를 하나로 두면 피할 수 있다. -8은 glibc의 M_ARENA_MAX다.
+        // Swift의 Glibc 모듈에 mallopt가 없어 이름으로 찾아 부른다.
+        if let symbol = dlsym(nil, "mallopt") {
+            typealias Mallopt = @convention(c) (CInt, CInt) -> CInt
+            _ = unsafeBitCast(symbol, to: Mallopt.self)(-8, 1)
+        }
+        #endif
+
         let settings = AppSettings.load()
         Localizer.language = Localizer.resolve(settings.language)
 
@@ -31,7 +41,11 @@ struct ParleyCLI {
         }
 
         let searchPaths = await AgentDetector.resolveSearchPaths()
-        let detector = AgentDetector(searchPaths: searchPaths)
+        var overrides: [AgentKind: String] = [:]
+        for kind in AgentKind.allCases {
+            if let path = settings.commandOverride(for: kind) { overrides[kind] = path }
+        }
+        let detector = AgentDetector(searchPaths: searchPaths, overrides: overrides, ollamaURL: settings.ollamaURL)
         let detected = await detector.detectAll()
 
         if options.listAgents {
@@ -81,13 +95,16 @@ struct ParleyCLI {
             if let path = found.path { executables[item.kind] = path }
             participants.append(Participant(kind: item.kind,
                                             name: AgentCatalog.spec(for: item.kind).label,
-                                            model: item.model))
+                                            model: item.model ?? settings.defaultModel(for: item.kind),
+                                            permission: settings.defaultPermission(for: item.kind)))
         }
 
-        var runtime = EngineRuntime(executables: executables,
+        // 가릴 파일 목록과 권한은 앱에서 정한 값을 그대로 따른다.
+        let runtime = EngineRuntime(executables: executables,
                                     environment: ProcessRunner.childEnvironment(
-                                        path: searchPaths.joined(separator: ProcessRunner.pathSeparator)))
-        runtime.ollamaURL = settings.ollamaURL
+                                        path: searchPaths.joined(separator: ProcessRunner.pathSeparator)),
+                                    ollamaURL: settings.ollamaURL,
+                                    protectedPatterns: settings.protectedPatterns)
 
         let storeRoot = options.home.map {
             URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true)
@@ -130,7 +147,7 @@ struct ParleyCLI {
                 }
             case .awaitingApproval:
                 if let document = engine.session.goalDocument {
-                    print("\n== \(L("결과물 초안")) ==\n\n\(document)\n")
+                    print("\n== \(L("결과물 초안")) ==\n\n\(TerminalText.sanitized(document))\n")
                 }
                 if let line = readInput(L("승인(Enter), 수정 <내용>, 그만: ")) {
                     handle(line, engine: engine, phase: phase)
@@ -231,7 +248,7 @@ struct MessagePrinter {
             guard let message = target else { return }
 
             let shown = printed[message.id] ?? 0
-            let text = message.text
+            let text = TerminalText.sanitized(message.text)
             if text.count > shown {
                 if shown == 0 {
                     write("\n[\(Self.header(for: message))]\n", false)

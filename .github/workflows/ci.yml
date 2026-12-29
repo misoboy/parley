@@ -52,6 +52,9 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.0
     timeout-minutes: 20
+    env:
+      # 리눅스용 Foundation이 프로세스를 띄울 때 버퍼 끝을 넘겨 읽어 죽는 버그를 피한다 (6.4.4까지).
+      GLIBC_TUNABLES: glibc.malloc.arena_max=1
     steps:
       - uses: actions/checkout@v7
       - name: Swift version
