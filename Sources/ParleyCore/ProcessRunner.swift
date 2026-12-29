@@ -49,18 +49,17 @@ public enum ProcessRunner {
             process.standardError = errPipe
             process.standardInput = inPipe
 
-            let errData = LockedData()
-            errPipe.fileHandleForReading.readabilityHandler = { handle in
-                let chunk = handle.availableData
-                if !chunk.isEmpty { errData.append(chunk) }
-            }
-
+            let exited = watchExit(process)
             do {
                 try process.run()
             } catch {
+                exited.leave()
                 continuation.finish(throwing: error)
                 return
             }
+            let errData = LockedData()
+            let errDone = DispatchGroup()
+            drain(errPipe, into: errData, errDone)
 
             if let stdin, let data = stdin.data(using: .utf8) {
                 try? inPipe.fileHandleForWriting.write(contentsOf: data)
@@ -72,8 +71,8 @@ public enum ProcessRunner {
                     for try await line in outPipe.fileHandleForReading.bytes.lines {
                         continuation.yield(line)
                     }
-                    process.waitUntilExit()
-                    errPipe.fileHandleForReading.readabilityHandler = nil
+                    wait(exited)
+                    waitBriefly(errDone)
                     if process.terminationStatus != 0 && process.terminationReason == .exit {
                         continuation.finish(throwing: ProcessFailure(exitCode: process.terminationStatus,
                                                                      stderr: errData.string))
@@ -113,53 +112,61 @@ public enum ProcessRunner {
             process.standardError = errPipe
             process.standardInput = FileHandle.nullDevice
 
-            let outData = LockedData()
-            let errData = LockedData()
-            outPipe.fileHandleForReading.readabilityHandler = { h in
-                let c = h.availableData
-                if !c.isEmpty { outData.append(c) }
-            }
-            errPipe.fileHandleForReading.readabilityHandler = { h in
-                let c = h.availableData
-                if !c.isEmpty { errData.append(c) }
-            }
-
-            let timedOut = LockedFlag()
-            process.terminationHandler = { p in
-                outPipe.fileHandleForReading.readabilityHandler = nil
-                errPipe.fileHandleForReading.readabilityHandler = nil
-                // 남은 출력을 마저 읽는다.
-                if let rest = try? outPipe.fileHandleForReading.readToEnd() { outData.append(rest) }
-                if let rest = try? errPipe.fileHandleForReading.readToEnd() { errData.append(rest) }
-                if timedOut.value {
-                    continuation.resume(returning: nil)
-                } else {
-                    continuation.resume(returning: Output(exitCode: p.terminationStatus,
-                                                          stdout: outData.string, stderr: errData.string))
-                }
-            }
-
+            let done = watchExit(process)
             do {
                 try process.run()
             } catch {
-                process.terminationHandler = nil
+                done.leave()
                 continuation.resume(returning: nil)
                 return
             }
 
+            // 두 출력을 끝까지 읽고 프로세스도 끝난 뒤에 돌려준다. 하나라도 먼저 돌려주면 마지막 조각을 잃을 수 있다.
+            let outData = LockedData()
+            let errData = LockedData()
+            let answered = LockedFlag()
+            drain(outPipe, into: outData, done)
+            drain(errPipe, into: errData, done)
+            done.notify(queue: .global()) {
+                guard answered.set() else { return }
+                continuation.resume(returning: Output(exitCode: process.terminationStatus,
+                                                      stdout: outData.string, stderr: errData.string))
+            }
+
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                if process.isRunning {
-                    timedOut.set()
-                    process.terminate()
-                }
+                guard answered.set() else { return }
+                if process.isRunning { process.terminate() }
+                continuation.resume(returning: nil)
             }
         }
     }
+
+    /// 파이프가 닫힐 때까지 따로 읽는다. 읽기가 막혀 있어도 다른 작업을 세우지 않게 스레드를 하나 쓴다.
+    private static func drain(_ pipe: Pipe, into data: LockedData, _ group: DispatchGroup) {
+        group.enter()
+        Thread.detachNewThread {
+            if let all = try? pipe.fileHandleForReading.readToEnd() { data.append(all) }
+            group.leave()
+        }
+    }
+
+    /// waitUntilExit는 이미 끝난 프로세스를 영영 기다릴 때가 있어 끝났다는 신호를 직접 받는다. 실행하기 전에 불러야 한다.
+    private static func watchExit(_ process: Process) -> DispatchGroup {
+        let group = DispatchGroup()
+        group.enter()
+        process.terminationHandler = { _ in group.leave() }
+        return group
+    }
+
+    private static func wait(_ group: DispatchGroup) { group.wait() }
+
+    /// 뒤에 남은 자식이 파이프를 붙잡고 있을 수 있어 오래 기다리지는 않는다.
+    private static func waitBriefly(_ group: DispatchGroup) { _ = group.wait(timeout: .now() + 2) }
 }
 
+/// 처음 세운 쪽만 true를 받는다.
 final class LockedFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var flag = false
-    var value: Bool { lock.lock(); defer { lock.unlock() }; return flag }
-    func set() { lock.lock(); flag = true; lock.unlock() }
+    func set() -> Bool { lock.lock(); defer { lock.unlock() }; if flag { return false }; flag = true; return true }
 }
