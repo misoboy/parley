@@ -4,6 +4,8 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
 ### Fixed
 
 - The last part of an agent's output or error message could be lost when its process ended
@@ -48,6 +50,7 @@ First public version.
 - Dark theme by default, with light and follow-the-system options
 - Saved debates under `~/Parley`, with a copy button for the result
 
-[Unreleased]: https://github.com/misoboy/parley/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/misoboy/parley/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/misoboy/parley/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/misoboy/parley/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/misoboy/parley/releases/tag/v0.1.0
