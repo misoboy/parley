@@ -34,3 +34,15 @@ import Testing
     _ = await ProcessRunner.capture(executable: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "sleep 20 & echo hi"], timeout: 1)
     #expect(Date().timeIntervalSince(started) < 8)
 }
+
+/// 입력을 다 읽기 전에 끝나는 프로그램에 써도 앱이 꺼지지 않는다. (SIGPIPE)
+@Test func earlyExitWhileWritingDoesNotCrash() async {
+    let prompt = String(repeating: "가나다라", count: 100_000)
+    for _ in 0..<20 {
+        do {
+            for try await _ in ProcessRunner.lines(executable: URL(fileURLWithPath: "/bin/sh"),
+                                                   arguments: ["-c", "printf 고장 >&2; exit 3"], stdin: prompt) {}
+            Issue.record("오류가 나야 한다")
+        } catch { #expect(error.localizedDescription == "고장") }
+    }
+}

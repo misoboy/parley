@@ -48,6 +48,8 @@ public enum ProcessRunner {
             process.standardOutput = outPipe
             process.standardError = errPipe
             process.standardInput = inPipe
+            // 다 읽기 전에 끝난 프로그램에 쓰면 SIGPIPE로 앱이 꺼진다. 신호 대신 쓰기 오류로 받는다.
+            _ = fcntl(inPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
 
             let exited = watchExit(process)
             do {

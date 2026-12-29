@@ -10,6 +10,7 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 - The last part of an agent's output or error message could be lost when its process ended
 - Checking for installed agents could wait past its time limit when a program left a child running, or never finish
+- The app could quit when an agent stopped before reading its whole prompt. The agent's error is shown instead
 
 ## [0.2.0] - 2026-12-13
 
