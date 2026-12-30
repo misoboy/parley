@@ -57,7 +57,7 @@ All three must keep working with the Command Line Tools alone. Do not add anythi
 
 - Update `README.md` and `README.ko.md` together. They carry the same content.
 - If a permission limit changes, update `SECURITY.md` too.
-- Add a line to `CHANGELOG.md` under Unreleased.
+- Add a line to `CHANGELOG.md` under Unreleased. End it with a full link to its issue, or to the pull request if there is no issue: `([#4](https://github.com/misoboy/parley/issues/4))`. A bare `#4` is not a link in the file, and the release notes are copied from it.
 
 ## Releases
 
