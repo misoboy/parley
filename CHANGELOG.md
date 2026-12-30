@@ -8,23 +8,23 @@ Notable changes to Parley. The format follows [Keep a Changelog](https://keepach
 
 ### Security
 
-- Antigravity could read and change hidden files when it used a different letter case, such as `.ENV` for `.env`. At Read and Edit it now runs inside a macOS sandbox that blocks the file itself. At Run its file tools are off and it works through sandboxed commands
-- Links in agent text open only web addresses. Links to local files and other apps are shown as plain text
-- Codex is blocked until its limits are verified, because it may read files even at Talk
-- Hidden-file patterns with parentheses were ignored for Claude and Grok
-- Antigravity at Run stops with a message when the work folder is too large to check for hidden files
-- Debate folders can be read only by your own user account
-- More key files are hidden by default: `id_ecdsa*`, `id_dsa*`, `.envrc`, `*.p8`, `*.ppk`, `.pgpass`, `.htpasswd`, `*.tfstate`, `*.kdbx`. If you changed the list, add the ones you need in Settings
+- Antigravity could read and change hidden files when it used a different letter case, such as `.ENV` for `.env`. At Read and Edit it now runs inside a macOS sandbox that blocks the file itself. At Run its file tools are off and it works through sandboxed commands ([#4](https://github.com/misoboy/parley/issues/4))
+- Links in agent text open only web addresses. Links to local files and other apps are shown as plain text ([#7](https://github.com/misoboy/parley/issues/7))
+- Codex is blocked until its limits are verified, because it may read files even at Talk ([#8](https://github.com/misoboy/parley/issues/8))
+- Hidden-file patterns with parentheses were ignored for Claude and Grok ([#5](https://github.com/misoboy/parley/issues/5))
+- Antigravity at Run stops with a message when the work folder is too large to check for hidden files ([#6](https://github.com/misoboy/parley/issues/6))
+- Debate folders can be read only by your own user account ([#9](https://github.com/misoboy/parley/issues/9))
+- More key files are hidden by default: `id_ecdsa*`, `id_dsa*`, `.envrc`, `*.p8`, `*.ppk`, `.pgpass`, `.htpasswd`, `*.tfstate`, `*.kdbx`. If you changed the list, add the ones you need in Settings ([#11](https://github.com/misoboy/parley/issues/11))
 
 ### Changed
 
-- The notes for Claude's Run level now say that commands can read files outside the work folder
+- The notes for Claude's Run level now say that commands can read files outside the work folder ([#10](https://github.com/misoboy/parley/issues/10))
 
 ### Added
 
-- Web access switch for each agent, in the permission menu. It is on by default
-- Command-line front end (`ParleyCLI`) for running a debate in a terminal
-- Linux CI job: the engine and the command-line front end build and pass the tests outside macOS
+- Web access switch for each agent, in the permission menu. It is on by default ([#12](https://github.com/misoboy/parley/issues/12))
+- Command-line front end (`ParleyCLI`) for running a debate in a terminal ([#1](https://github.com/misoboy/parley/issues/1), [#3](https://github.com/misoboy/parley/pull/3) by [flaviomartil](https://github.com/flaviomartil))
+- Linux CI job: the engine and the command-line front end build and pass the tests outside macOS ([#1](https://github.com/misoboy/parley/issues/1), [#3](https://github.com/misoboy/parley/pull/3) by [flaviomartil](https://github.com/flaviomartil))
 
 ## [0.2.1] - 2026-12-29
 
