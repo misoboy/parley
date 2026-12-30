@@ -184,6 +184,7 @@ import Testing
         let run = make(.run)
         #expect(run.settings["enableTerminalSandbox"] as? Bool == true)
         #expect(run.settings["toolPermission"] as? String == "proceed-in-sandbox")
+        #expect(run.deny.contains("read_file(*)") && run.deny.contains("write_file(*)"))
         #expect(!run.deny.contains("command(*)") && run.deny.contains("read_file(/w/.env)"))
         #expect(run.deny.contains { $0.hasSuffix("/.ssh)") })
     }

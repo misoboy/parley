@@ -37,7 +37,11 @@ public struct PlainCLIAdapter: AgentAdapter {
     }
 
     public func run(_ request: TurnRequest) -> AsyncThrowingStream<AgentEvent, Error> {
-        .fromProcess(request, arguments: Self.arguments(for: request), stdin: nil,
+        // 예전 토론에 들어 있던 참가자도 막는다.
+        if let note = AgentCatalog.spec(for: request.kind).blockedNote {
+            return AsyncThrowingStream { $0.finish(throwing: AdapterError(note)) }
+        }
+        return .fromProcess(request, arguments: Self.arguments(for: request), stdin: nil,
                      handle: { line, collected in
             let piece = line + "\n"
             collected += piece

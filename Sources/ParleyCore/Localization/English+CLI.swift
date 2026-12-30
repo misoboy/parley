@@ -34,6 +34,7 @@ extension EnglishTable {
         "  --folder, -f <경로>       작업 폴더": "  --folder, -f <path>       Working folder",
         "  --home <경로>             토론 저장 위치 (기본 ~/Parley)": "  --home <path>             Debate storage folder (default ~/Parley)",
         "  --language, -l <ko|en>    출력 언어 (기본 시스템 설정)": "  --language, -l <ko|en>    Interface language (default: system setting)",
+        "  --no-web                  에이전트가 웹 페이지를 열지 못하게 합니다": "  --no-web                  Keep agents from opening web pages",
         "  --list-agents             설치된 에이전트와 상태만 보여 주고 끝냅니다": "  --list-agents             Show detected agents and exit",
         "  --help, -h                이 도움말": "  --help, -h                Show this help",
     ]

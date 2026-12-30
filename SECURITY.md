@@ -28,12 +28,14 @@ You should get a first reply within a week. Please give us a reasonable time to 
 
 These are documented behavior, not vulnerabilities. Improvements are still welcome as normal issues or pull requests.
 
-- **Antigravity at Run level** can read files outside the work folder through a command. Only a few well-known locations such as `~/.ssh`, `~/.aws` and `~/.kube` are denied.
-- **Antigravity at Talk level** still has its web search tool.
-- **Grok, Gemini and Codex** adapters have not been verified against the real CLIs. Grok's limits follow its documentation only.
+- **Claude and Antigravity at Run level** can read files outside the work folder through a command. Only a few well-known locations such as `~/.ssh`, `~/.aws` and `~/.kube` are denied.
+- **Antigravity** always has its web search tool, even at Talk level or with web access off.
+- **Web access** is on by default from Read up. An agent tricked by instructions hidden in a file could send what it read to a web address. Turn it off for sensitive folders.
+- **Codex** is blocked: its read-only sandbox can read files, so Talk could not be guaranteed.
+- **Grok and Gemini** adapters have not been verified against the real CLIs. Grok's limits follow its documentation only.
 - An agent with Edit or Run permission can change any non-hidden file inside the work folder, including code that a running service uses.
 - Hidden-file matching works on file names. A secret stored in a file with an ordinary name is not hidden.
-- Limits were tested with Claude Code 2.1.346 and Antigravity 1.5.30. Parley depends on those tools' own permission and sandbox features, and a CLI update can change how they behave.
+- Limits were tested with Claude Code 2.1.358 and Antigravity 1.6.4. Parley depends on those tools' own permission and sandbox features, and a CLI update can change how they behave.
 - Agents send what they read to their own services, as they do when you use them directly.
 
 ## Supported versions

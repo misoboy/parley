@@ -87,7 +87,9 @@ How an agent remembers earlier turns differs:
 - **One pen.** Only one participant may hold `edit` or `run`. The engine demotes the previous holder to `read`.
 - **Catalog ceiling.** `AgentSpec.maxPermission` caps what the interface offers for an agent. Unverified agents stay at `talk`.
 
-Hidden files are handled by `WorkspaceScan`, which finds the files in the work folder that match the user's patterns. Adapters then deny them in whatever form the CLI understands: deny rules for tools, and sandbox read denials for commands.
+Hidden files are handled by `WorkspaceScan`, which finds the files in the work folder that match the user's patterns. Adapters then deny them in whatever form the CLI understands: deny rules for tools, and sandbox read denials for commands. Antigravity's rules compare path text and miss a name that differs only in case, so at Read and Edit `KernelSandbox` also runs it inside a macOS sandbox. At Run it has to create its own sandbox, so its file tools are denied and it works through sandboxed commands.
+
+`Participant.webAccess` removes the web tools from the adapters' flags. `SafeLink` keeps only web links in agent text.
 
 ## Languages
 

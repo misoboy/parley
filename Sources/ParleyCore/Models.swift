@@ -71,6 +71,12 @@ public struct Participant: Identifiable, Codable, Sendable, Equatable {
     /// 역할 한 줄. 예: "반대 입장에서 허점을 찾는다". 비어 있으면 일반 참가자.
     public var role: String
     public var permission: Permission
+    /// 웹을 끈 참가자만 true. 예전 기록에는 없어서 nil이면 켜진 것으로 본다.
+    private var webDisabled: Bool?
+    public var webAccess: Bool {
+        get { webDisabled != true }
+        set { webDisabled = newValue ? nil : true }
+    }
     /// 에이전트 CLI 쪽 대화 세션 ID. 차례마다 이어서 쓴다.
     public var cliSessionID: String
     public var hasStarted: Bool
@@ -85,13 +91,14 @@ public struct Participant: Identifiable, Codable, Sendable, Equatable {
     public var usage: TokenUsage?
 
     public init(kind: AgentKind, name: String, model: String? = nil, role: String = "",
-                permission: Permission = .read, colorIndex: Int = 0) {
+                permission: Permission = .read, webAccess: Bool = true, colorIndex: Int = 0) {
         self.id = UUID()
         self.kind = kind
         self.name = name
         self.model = model
         self.role = role
         self.permission = permission
+        self.webDisabled = webAccess ? nil : true
         self.cliSessionID = UUID().uuidString.lowercased()
         self.hasStarted = false
         self.colorIndex = colorIndex

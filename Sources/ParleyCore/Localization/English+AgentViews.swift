@@ -27,8 +27,12 @@ extension EnglishTable {
         // 권한 고르기
         "권한": "Permission",
         "이 에이전트는 파일과 웹을 쓰지 못해 대화만 합니다": "This agent cannot use files or the web, so it only talks",
-        "작업 폴더가 없으면 읽을 파일이 없습니다. 웹 검색은 됩니다": "Without a work folder there are no files to read. Web search still works",
-        "웹 검색은 읽기부터 늘 됩니다. 읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다": "Web search always works from Read up. Read is limited to the work folder, and only one agent at a time can have Edit or Run",
+        "작업 폴더가 없으면 읽을 파일이 없습니다": "Without a work folder there are no files to read",
+        "웹 사용": "Web access",
+        "%@, 웹 끔": "%@, no web",
+        "끄면 웹 페이지를 열지 못합니다. 이 에이전트의 검색 기능은 끌 수 없습니다": "When off, it cannot open web pages. This agent's own search cannot be turned off",
+        "파일에 숨은 지시에 속으면 폴더의 내용이 웹으로 나갈 수 있습니다. 민감한 폴더라면 끄세요": "Instructions hidden in a file could trick the agent into sending folder contents to the web. Turn this off for sensitive folders",
+        "읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다": "Read is limited to the work folder, and only one agent at a time can have Edit or Run",
         // 에이전트 상태
         "생각 중": "Thinking",
         "발언 중": "Speaking",

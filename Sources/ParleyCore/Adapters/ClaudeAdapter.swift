@@ -20,24 +20,22 @@ public struct ClaudeAdapter: AgentAdapter {
             args += ["--resume", request.cliSessionID]
         }
 
+        let web = request.webAccess ? ",WebSearch,WebFetch" : ""
+        let allowWeb = request.webAccess ? ["--allowedTools", "WebSearch,WebFetch"] : []
         switch request.permission {
         case .talk:
             args += ["--tools", ""]
         case .read:
-            args += ["--tools", "Read,Glob,Grep,WebSearch,WebFetch",
-                     "--allowedTools", "WebSearch,WebFetch"]
+            args += ["--tools", "Read,Glob,Grep" + web] + allowWeb
         case .edit:
-            args += ["--tools", "Read,Glob,Grep,WebSearch,WebFetch,Edit,Write",
-                     "--allowedTools", "WebSearch,WebFetch",
-                     "--permission-mode", "acceptEdits"]
+            args += ["--tools", "Read,Glob,Grep" + web + ",Edit,Write"] + allowWeb
+                + ["--permission-mode", "acceptEdits"]
         case .run:
             // Bash는 허용 목록에 넣지 않는다. 샌드박스 안에서 도는 명령만 설정이 자동으로 허용한다.
             // 샌드박스 설정이 없으면 Bash를 주지 않아 편집 단계와 같아진다.
-            let tools = "Read,Glob,Grep,WebSearch,WebFetch,Edit,Write" + (sandboxSettingsPath == nil ? "" : ",Bash")
+            let tools = "Read,Glob,Grep" + web + ",Edit,Write" + (sandboxSettingsPath == nil ? "" : ",Bash")
             if let sandboxSettingsPath { args += ["--settings", sandboxSettingsPath] }
-            args += ["--tools", tools,
-                     "--allowedTools", "WebSearch,WebFetch",
-                     "--permission-mode", "acceptEdits"]
+            args += ["--tools", tools] + allowWeb + ["--permission-mode", "acceptEdits"]
         }
 
         // 키나 비밀번호가 든 파일은 읽기, 검색, 수정 모두 막는다. (Read 규칙은 Grep에도 적용됨을 실측)

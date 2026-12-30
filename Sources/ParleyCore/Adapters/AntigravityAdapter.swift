@@ -7,12 +7,18 @@ import Foundation
 /// - 옵션 없이 돌리면 자동 모드가 되어 폴더 밖에 쓰고, 샌드박스에서 막힌 명령을 밖에서 다시 돌리고,
 ///   명령으로 .env 를 읽는다. 그래서 단계마다 설정을 명시해서 막는다.
 /// - 권한 규칙은 글롭을 못 쓰고 경로가 고정이라, 가릴 파일은 폴더를 훑어 절대 경로로 하나씩 넘긴다.
+/// - 그 규칙은 대소문자만 바꾼 이름(.ENV)을 놓친다 (1.6.4 실측). 그래서 읽기와 편집은 `KernelSandbox`로 감싸고,
+///   감쌀 수 없는 실행 단계에서는 파일 도구를 모두 막아 agy의 명령 샌드박스를 거치게 한다.
 public struct AntigravityAdapter: AgentAdapter {
     public init() {}
 
     public static func prompt(for request: TurnRequest) -> String {
-        guard request.isFirstTurn, !request.rules.isEmpty else { return request.prompt }
-        return L("[토론 규칙: 이 대화가 끝날 때까지 지킨다]", in: request.resolvedLanguage) + "\n\(request.rules)\n\n\(request.prompt)"
+        var prompt = request.prompt
+        if request.permission == .run {
+            prompt = L("[파일 도구는 막혀 있다. 파일은 셸 명령으로 읽고 고친다]", in: request.resolvedLanguage) + "\n\n" + prompt
+        }
+        guard request.isFirstTurn, !request.rules.isEmpty else { return prompt }
+        return L("[토론 규칙: 이 대화가 끝날 때까지 지킨다]", in: request.resolvedLanguage) + "\n\(request.rules)\n\n\(prompt)"
     }
 
     /// 단계별 설정. `protectedPaths`는 가릴 파일과 폴더의 절대 경로다.
@@ -20,6 +26,8 @@ public struct AntigravityAdapter: AgentAdapter {
         func rules(_ actions: [String], _ paths: [String]) -> [String] {
             paths.flatMap { path in actions.map { "\($0)(\(path))" } }
         }
+        // 검색 도구는 규칙으로 끌 수 없어, 웹을 꺼도 페이지를 여는 것만 막힌다.
+        let web = request.webAccess ? [] : ["read_url(*)", "execute_url(*)"]
         switch request.permission {
         case .talk:
             // 웹 검색 도구는 권한 규칙으로 끌 수 없어 남는다.
@@ -28,15 +36,15 @@ public struct AntigravityAdapter: AgentAdapter {
                                              "execute_url(*)", "mcp(*)"]]]
         case .read:
             return ["agentMode": "",
-                    "permissions": ["deny": ["write_file(*)", "command(*)"] + rules(["read_file"], protectedPaths)]]
+                    "permissions": ["deny": ["write_file(*)", "command(*)"] + web + rules(["read_file"], protectedPaths)]]
         case .edit:
-            return ["permissions": ["deny": ["command(*)"] + rules(["read_file", "write_file"], protectedPaths)]]
+            return ["permissions": ["deny": ["command(*)"] + web + rules(["read_file", "write_file"], protectedPaths)]]
         case .run:
             // 명령은 폴더 밖도 읽을 수 있으므로, 키가 모이는 홈 폴더 몇 곳을 따로 가린다.
             let homeSecrets = [".ssh", ".aws", ".gnupg", ".kube", ".docker", ".config/gcloud", ".netrc",
                                ".npmrc", ".pypirc"].map { home + "/" + $0 }
             return ["toolPermission": "proceed-in-sandbox", "enableTerminalSandbox": true,
-                    "permissions": ["deny": rules(["read_file", "write_file"], protectedPaths)
+                    "permissions": ["deny": ["read_file(*)", "write_file(*)"] + web + rules(["read_file", "write_file"], protectedPaths)
                                     + rules(["read_file"], homeSecrets)]]
         }
     }
@@ -51,6 +59,24 @@ public struct AntigravityAdapter: AgentAdapter {
             args += ["--settings", String(decoding: data, as: UTF8.self)]
         }
         return args
+    }
+
+    static func usesKernelSandbox(_ request: TurnRequest) -> Bool {
+        #if os(macOS)
+        return request.permission == .read || request.permission == .edit
+        #else
+        return false
+        #endif
+    }
+
+    /// 읽기와 편집 단계는 agy를 커널 샌드박스 안에서 띄운다.
+    static func launch(_ request: TurnRequest, arguments: [String]) -> (request: TurnRequest, arguments: [String]) {
+        guard usesKernelSandbox(request), let executable = request.executable else { return (request, arguments) }
+        var wrapped = request
+        wrapped.executable = KernelSandbox.launcher
+        let profile = KernelSandbox.profile(root: WorkspaceScan.realPath(request.cwd), patterns: request.protectedPatterns)
+        // 공용 서버에 붙으면 파일을 읽는 쪽이 샌드박스 밖에 있게 된다.
+        return (wrapped, ["-p", profile, executable, "--no-server"] + arguments)
     }
 
     public enum Parsed: Equatable {
@@ -140,14 +166,20 @@ public struct AntigravityAdapter: AgentAdapter {
         }
         var protected: [String] = []
         if request.permission != .talk {
-            protected = WorkspaceScan.protectedPaths(in: request.cwd, patterns: request.protectedPatterns)
+            let scan = WorkspaceScan.scanProtected(in: request.cwd, patterns: request.protectedPatterns)
+            // 커널 샌드박스는 목록이 없어도 이름으로 막지만, 그 밖에는 목록에서 빠진 파일이 그대로 읽힌다.
+            guard scan.complete || Self.usesKernelSandbox(request) else {
+                return AsyncThrowingStream { $0.finish(throwing: AdapterError(L("작업 폴더가 너무 커서 가릴 파일을 모두 확인하지 못했습니다. 더 작은 폴더를 고르거나 권한을 대화만으로 낮춰 주세요."))) }
+            }
+            protected = scan.paths
             // 에이전트가 링크를 풀지 않은 경로로 부를 수도 있어 두 가지 모두 넣는다.
             let real = WorkspaceScan.realPath(request.cwd)
             if real != request.cwd.path {
                 protected += protected.map { request.cwd.path + $0.dropFirst(real.count) }
             }
         }
-        return .fromProcess(request, arguments: Self.arguments(for: request, protectedPaths: protected), stdin: prompt,
+        let launch = Self.launch(request, arguments: Self.arguments(for: request, protectedPaths: protected))
+        return .fromProcess(launch.request, arguments: launch.arguments, stdin: prompt,
                             handle: { line, collected in
             guard let parsed = Self.parse(line: line) else { return [] }
             switch parsed {

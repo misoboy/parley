@@ -14,17 +14,19 @@ public struct GrokAdapter: AgentAdapter {
 
         // 도구는 허용 목록으로만 준다. 셸 명령 도구는 실행 단계에서만 준다.
         // 쓰기는 샌드박스로도 한 번 더 막는다 (read-only는 작업 폴더에 쓸 수 없다).
+        let web = request.webAccess ? ",web_search,web_fetch" : ""
+        if !request.webAccess && request.permission != .talk { args += ["--disable-web-search"] }
         switch request.permission {
         case .talk:
             args += ["--tools", "todo_write", "--disable-web-search", "--sandbox", "read-only"]
         case .read:
-            args += ["--tools", "read_file,grep,list_dir,web_search,web_fetch", "--sandbox", "read-only"]
+            args += ["--tools", "read_file,grep,list_dir" + web, "--sandbox", "read-only"]
         case .edit:
-            args += ["--tools", "read_file,grep,list_dir,web_search,web_fetch,search_replace,write",
+            args += ["--tools", "read_file,grep,list_dir" + web + ",search_replace,write",
                      "--sandbox", "workspace"]
         case .run:
             // 명령은 작업 폴더 샌드박스 안에서만 돈다.
-            args += ["--tools", "read_file,grep,list_dir,web_search,web_fetch,search_replace,write,run_terminal_cmd",
+            args += ["--tools", "read_file,grep,list_dir" + web + ",search_replace,write,run_terminal_cmd",
                      "--sandbox", "workspace"]
         }
         if request.permission != .talk {

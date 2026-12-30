@@ -96,7 +96,8 @@ struct ParleyCLI {
             participants.append(Participant(kind: item.kind,
                                             name: AgentCatalog.spec(for: item.kind).label,
                                             model: item.model ?? settings.defaultModel(for: item.kind),
-                                            permission: settings.defaultPermission(for: item.kind)))
+                                            permission: settings.defaultPermission(for: item.kind),
+                                            webAccess: !options.noWeb))
         }
 
         // 가릴 파일 목록과 권한은 앱에서 정한 값을 그대로 따른다.
@@ -289,6 +290,7 @@ struct Options {
     var language: Language?
     var listAgents = false
     var help = false
+    var noWeb = false
 
     static var usage: String {
         [
@@ -301,6 +303,7 @@ struct Options {
             L("  --folder, -f <경로>       작업 폴더"),
             L("  --home <경로>             토론 저장 위치 (기본 ~/Parley)"),
             L("  --language, -l <ko|en>    출력 언어 (기본 시스템 설정)"),
+            L("  --no-web                  에이전트가 웹 페이지를 열지 못하게 합니다"),
             L("  --list-agents             설치된 에이전트와 상태만 보여 주고 끝냅니다"),
             L("  --help, -h                이 도움말"),
         ].joined(separator: "\n")
@@ -333,6 +336,7 @@ struct Options {
                     throw CLIError(L("언어는 ko 또는 en 이어야 합니다: %@", raw))
                 }
                 language = parsed
+            case "--no-web": noWeb = true
             case "--list-agents": listAgents = true
             case "--help", "-h": help = true
             default: throw CLIError(L("모르는 옵션입니다: %@", argument))

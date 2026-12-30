@@ -66,6 +66,8 @@ public struct TurnRequest: Sendable {
     public var ollamaURL: String
     /// 읽기와 수정을 막을 파일 이름 패턴.
     public var protectedPatterns: [String] = []
+    /// 읽기 단계부터 웹을 쓸 수 있는지. 끄면 작업 폴더의 내용이 웹 주소로 새어 나갈 길을 줄인다.
+    public var webAccess = true
     /// 토론의 언어. 어댑터가 프롬프트에 덧붙이는 표지("[규칙]" 등)를 이 언어로 적는다. 없으면 앱의 언어를 따른다.
     public var language: Language?
     public var resolvedLanguage: Language { language ?? Localizer.language }
@@ -74,8 +76,10 @@ public struct TurnRequest: Sendable {
     public func denyRules(tools: [String]) -> [String] {
         var rules: [String] = []
         for pattern in protectedPatterns {
+            // 괄호는 규칙의 끝으로 읽히므로 아무 글자 하나(?)로 바꿔 넣는다.
             let trimmed = pattern.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty, !trimmed.contains("("), !trimmed.contains(")") else { continue }
+                .replacingOccurrences(of: "(", with: "?").replacingOccurrences(of: ")", with: "?")
+            guard !trimmed.isEmpty else { continue }
             for tool in tools {
                 rules.append("\(tool)(\(trimmed))")
                 rules.append("\(tool)(**/\(trimmed))")

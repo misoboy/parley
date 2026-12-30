@@ -73,7 +73,7 @@ swift run ParleyCLI --list-agents
 swift run ParleyCLI --topic "Which database should we pick?" --agent claude --agent ollama:gemma --rounds 4
 ```
 
-Repeat `--agent <name[:model]>` to add participants. Use `--rounds 0` for unlimited rounds, `--folder` for a working directory, `--home` for debate storage, and `--language ko|en` to override the interface language. During a debate, press Enter to continue or type `moderate <text>`, `rule <text>`, `finish`, or `stop` (Korean commands are also accepted). It uses the protected file patterns, default models and permissions, and command paths you set in the app.
+Repeat `--agent <name[:model]>` to add participants. Use `--rounds 0` for unlimited rounds, `--folder` for a working directory, `--home` for debate storage, `--no-web` to turn web access off, and `--language ko|en` to override the interface language. During a debate, press Enter to continue or type `moderate <text>`, `rule <text>`, `finish`, or `stop` (Korean commands are also accepted). It uses the protected file patterns, default models and permissions, and command paths you set in the app.
 
 ## How a debate works
 
@@ -96,7 +96,8 @@ The final document is written in plain language for the moderator. File names, c
 | Antigravity (`agy`) | Verified | Talk, Read, Edit, Run |
 | Ollama | Verified | Talk |
 | Grok (`grok`) | Written from documentation, not verified | Talk, Read, Edit, Run |
-| Gemini (`gemini`), Codex (`codex`) | Not verified | Talk |
+| Gemini (`gemini`) | Not verified | Talk |
+| Codex (`codex`) | Blocked until its limits are verified | None |
 
 "Verified" means the adapter was run against the real CLI and its permission limits were tested. Parley detects which agents are installed, whether they are logged in, their version and their models. Helping to verify the unverified ones is the most useful contribution right now. See [Adding an agent](docs/adding-an-agent.md).
 
@@ -107,11 +108,15 @@ You choose a permission level for each agent.
 | Level | What the agent can do |
 |---|---|
 | Talk | No tools |
-| Read (default) | Web search, and reading and searching the work folder |
+| Read (default) | Web access, and reading and searching the work folder |
 | Edit | Read, plus changing files in the work folder |
 | Run | Edit, plus running commands in the work folder |
 
 Only one agent per debate can hold Edit or Run. Giving it to another agent drops the previous holder back to Read. The others review what that agent did.
+
+### Web access
+
+From Read up, an agent can search the web and open pages. Instructions hidden in a file or a page could trick it into sending what it read to a web address, so turn **Web access** off in the permission menu when the work folder is sensitive. Antigravity's own search cannot be turned off; the switch only stops it from opening pages.
 
 ### Work folder
 
@@ -125,11 +130,11 @@ Pick a work folder and the agents read its code and documents and argue from the
 
 Parley starts agent CLIs on your machine and, if you allow it, lets one of them change files and run commands. Please read this before using Edit or Run.
 
-- **Claude, Run level**: commands run inside Claude Code's sandbox. Writing outside the work folder, reading hidden files, and network access from commands are blocked. Commands that need the network, such as package installs, will fail.
-- **Antigravity, Run level**: commands run inside its terminal sandbox. Writing outside the work folder and network access are blocked, and hidden files in the folder cannot be read. **Reading files outside the folder through a command is not fully blocked**: only a few well-known locations such as `~/.ssh` are denied.
+- **Claude, Run level**: commands run inside Claude Code's sandbox. Writing outside the work folder, reading hidden files in it, and network access from commands are blocked. Commands that need the network, such as package installs, will fail. **Reading files outside the folder through a command is not fully blocked**: only a few well-known locations such as `~/.ssh` are denied.
+- **Antigravity, Run level**: commands run inside its terminal sandbox. Writing outside the work folder and the temporary folders, and network access, are blocked, and hidden files in the folder cannot be read. **Reading files outside the folder through a command is not fully blocked**: only a few well-known locations such as `~/.ssh` are denied.
 - **Grok**: the adapter follows the documentation but has not been run. Do not use it on a folder that holds keys.
 - The sandbox does not stop an agent from changing code inside the work folder. If the folder belongs to a live service, work on a copy.
-- These limits were tested with specific CLI versions (Claude Code 2.1.346, Antigravity 1.5.30). A CLI update can change them.
+- These limits were tested with specific CLI versions (Claude Code 2.1.358, Antigravity 1.6.4). A CLI update can change them.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

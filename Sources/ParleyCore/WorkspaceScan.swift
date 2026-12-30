@@ -66,15 +66,24 @@ public enum WorkspaceScan {
         #endif
     }
 
+    /// 끝까지 훑었으면 true. 한도에 걸려 못 본 곳이 있으면 false.
+    @discardableResult
     private static func walk(_ root: URL, maxDepth: Int, visitLimit: Int,
-                             visit: (_ relative: String, _ name: String, _ isDirectory: Bool) -> Bool) {
+                             visit: (_ relative: String, _ name: String, _ isDirectory: Bool) -> Bool) -> Bool {
         var visited = 0
+        var complete = true
         func descend(_ folder: URL, _ prefix: String, _ depth: Int) {
-            guard depth <= maxDepth, visited < visitLimit,
-                  let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
+            guard depth <= maxDepth, visited < visitLimit else {
+                complete = false
+                return
+            }
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
             for name in names.sorted() {
                 visited += 1
-                if visited > visitLimit { return }
+                if visited > visitLimit {
+                    complete = false
+                    return
+                }
                 let url = folder.appendingPathComponent(name)
                 var isDir: ObjCBool = false
                 // 링크는 따라가지 않는다. 폴더 밖으로 나가거나 돌고 도는 것을 막는다.
@@ -86,21 +95,28 @@ public enum WorkspaceScan {
             }
         }
         descend(root, "", 0)
+        return complete
     }
 
     /// 가릴 패턴에 걸리는 파일과 폴더의 절대 경로. 글롭을 못 쓰는 에이전트에게 하나씩 넘긴다.
     /// 덩치 큰 폴더는 안을 훑는 대신 폴더째로 넣는다.
     public static func protectedPaths(in root: URL, patterns: [String], visitLimit: Int = 50_000) -> [String] {
+        scanProtected(in: root, patterns: patterns, visitLimit: visitLimit).paths
+    }
+
+    /// `complete`가 false면 폴더가 너무 커서 놓친 파일이 있을 수 있다.
+    static func scanProtected(in root: URL, patterns: [String],
+                              visitLimit: Int = 50_000) -> (paths: [String], complete: Bool) {
         let base = realPath(root)
         var result: [String] = []
-        walk(root, maxDepth: 12, visitLimit: visitLimit) { relative, name, isDirectory in
+        let complete = walk(root, maxDepth: 12, visitLimit: visitLimit) { relative, name, isDirectory in
             if matchesAny(name, patterns: patterns) || (isDirectory && heavyFolders.contains(name)) {
                 result.append(base + "/" + relative)
                 return false
             }
             return true
         }
-        return result
+        return (result, complete)
     }
 
     /// 에이전트에게 보여 줄 파일 목록(상대 경로). 가릴 파일과 덩치 큰 폴더는 뺀다.

@@ -77,7 +77,11 @@ public struct SessionStore: Sendable {
     public func save(_ session: Session) {
         guard let folderName = session.folderName else { return }
         let folder = folderURL(folderName)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // 토론에는 작업 폴더의 내용이 담길 수 있어 다른 사용자 계정이 읽지 못하게 한다.
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        Self.makePrivate(folder)
+        makeDefaultRootPrivate()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted]
         encoder.dateEncodingStrategy = .iso8601
@@ -89,6 +93,18 @@ public struct SessionStore: Sendable {
         if session.phase == .done, let document = session.goalDocument {
             try? document.write(to: folder.appendingPathComponent(Self.resultFileName), atomically: true, encoding: .utf8)
         }
+    }
+
+    private static func makePrivate(_ folder: URL) {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+    }
+
+    /// 앱이 만든 기본 폴더만 잠근다. 사용자가 고른 다른 위치의 권한은 건드리지 않는다.
+    public func makeDefaultRootPrivate() {
+        let standard = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Parley", isDirectory: true)
+        guard root.standardizedFileURL.path == standard.standardizedFileURL.path,
+              FileManager.default.fileExists(atPath: root.path) else { return }
+        Self.makePrivate(root)
     }
 
     public func load(_ folderName: String) -> Session? {
