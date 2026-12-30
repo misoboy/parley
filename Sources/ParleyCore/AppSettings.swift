@@ -29,10 +29,18 @@ public struct AppSettings: Codable, Sendable, Equatable {
     /// 화면과 새 토론의 언어. 기본은 맥의 언어 설정을 따른다.
     public var language: AppLanguage
 
+    /// 0.2.1까지의 기본값. 손대지 않고 쓰던 사람은 새 기본값으로 옮긴다.
+    static let earlierDefaultPatterns = [
+        ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.keystore", "*.jks",
+        "id_rsa*", "id_ed25519*", ".netrc", ".npmrc", ".pypirc",
+        "*secret*", "*credential*",
+    ]
+
     public static let defaultProtectedPatterns = [
         ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.keystore", "*.jks",
         "id_rsa*", "id_ed25519*", ".netrc", ".npmrc", ".pypirc",
         "*secret*", "*credential*",
+        "id_ecdsa*", "id_dsa*", ".envrc", "*.p8", "*.ppk", ".pgpass", ".htpasswd", "*.tfstate", "*.kdbx",
     ]
 
     public init() {
@@ -56,6 +64,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         maxRounds = try c.decodeIfPresent(Int.self, forKey: .maxRounds) ?? 4
         ollamaURL = try c.decodeIfPresent(String.self, forKey: .ollamaURL) ?? "http://localhost:11434"
         protectedPatterns = try c.decodeIfPresent([String].self, forKey: .protectedPatterns) ?? Self.defaultProtectedPatterns
+        if protectedPatterns == Self.earlierDefaultPatterns { protectedPatterns = Self.defaultProtectedPatterns }
         recentWorkFolders = try c.decodeIfPresent([String].self, forKey: .recentWorkFolders) ?? []
         appearance = (try? c.decodeIfPresent(AppAppearance.self, forKey: .appearance)) ?? .dark
         language = (try? c.decodeIfPresent(AppLanguage.self, forKey: .language)) ?? .system

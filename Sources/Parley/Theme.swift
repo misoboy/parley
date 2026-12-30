@@ -469,7 +469,7 @@ extension AgentStatus {
     var tint: Color {
         switch self {
         case .ready: return Palette.agree
-        case .needsLogin, .serverDown: return Palette.rulingColor
+        case .needsLogin, .serverDown, .blocked: return Palette.rulingColor
         case .notInstalled: return .gray
         }
     }

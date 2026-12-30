@@ -503,6 +503,7 @@ struct MarkdownText: View {
 
     private static func parseInline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        guard let parsed = try? AttributedString(markdown: text, options: options) else { return AttributedString(text) }
+        return SafeLink.strippingUnsafeLinks(parsed)
     }
 }

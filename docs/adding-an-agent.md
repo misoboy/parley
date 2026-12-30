@@ -69,7 +69,8 @@ Things to handle:
 - **Rules.** Pass `request.rules` as system instructions, or put them at the top of the first prompt.
 - **Memory.** Resume the CLI's own session with `request.cliSessionID`, emit `.session(id)` if the CLI assigns the ID, or build the prompt from `request.history` if there is no session.
 - **Permission.** Map each `Permission` level to explicit flags. Never rely on the CLI's defaults: a default mode may allow far more than Read.
-- **Hidden files.** Apply `request.protectedPatterns` to reading, searching, editing and commands.
+- **Hidden files.** Apply `request.protectedPatterns` to reading, searching, editing and commands. Try a different case (`.ENV`) and a symbolic link too.
+- **Web access.** When `request.webAccess` is false, remove every web tool the CLI lets you remove.
 - **Denied actions.** If a denied action ends the turn with an empty answer, report it as a failure with a clear message.
 - **Usage.** Emit `.usage` if the CLI reports token counts.
 

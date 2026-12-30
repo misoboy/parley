@@ -36,6 +36,7 @@ final class AppModel {
         language = Localizer.language
         engine = DebateEngine(session: Session(maxRounds: loaded.maxRounds), store: store)
         engines[engine.session.id] = engine
+        store.makeDefaultRootPrivate()
         refreshSessions()
         Task { [weak self] in
             await self?.detect()

@@ -112,6 +112,12 @@ public final class DebateEngine {
         persist()
     }
 
+    /// 웹 사용을 켜고 끈다. 다음 차례부터 적용된다.
+    public func setWebAccess(_ id: UUID, _ allowed: Bool) {
+        mutateParticipant(id) { $0.webAccess = allowed }
+        persist()
+    }
+
     private func demoteOtherPenHolders(except id: UUID) {
         for index in session.participants.indices
         where session.participants[index].id != id && session.participants[index].permission.holdsPen {
@@ -650,6 +656,7 @@ public final class DebateEngine {
                                   cwd: cwd, executable: runtime.executables[participant.kind],
                                   environment: runtime.environment, ollamaURL: runtime.ollamaURL)
         request.protectedPatterns = runtime.protectedPatterns
+        request.webAccess = participant.webAccess
         request.language = session.resolvedLanguage
         return request
     }

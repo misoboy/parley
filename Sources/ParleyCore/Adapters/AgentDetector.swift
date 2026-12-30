@@ -8,6 +8,7 @@ public enum AgentStatus: String, Sendable, Codable {
     case needsLogin    // 설치됐지만 로그인 필요
     case serverDown    // 설치됐지만 서버가 꺼져 있음 (ollama)
     case notInstalled  // 미설치
+    case blocked       // 권한 제한을 지킬 수 없어 막아 둠
 
     public var label: String {
         switch self {
@@ -15,6 +16,7 @@ public enum AgentStatus: String, Sendable, Codable {
         case .needsLogin: return L("로그인 필요")
         case .serverDown: return L("서버 꺼짐")
         case .notInstalled: return L("미설치")
+        case .blocked: return L("사용 막음")
         }
     }
 }
@@ -41,6 +43,7 @@ public struct DetectedAgent: Identifiable, Sendable, Equatable {
         case .ready: return nil
         case .needsLogin, .serverDown: return spec.loginHint
         case .notInstalled: return spec.installHint
+        case .blocked: return spec.blockedNote
         }
     }
 }
@@ -152,6 +155,9 @@ public struct AgentDetector: Sendable {
 
         guard let path else {
             return DetectedAgent(kind: kind, status: .notInstalled, path: nil, version: nil, models: [])
+        }
+        if spec.blockedNote != nil {
+            return DetectedAgent(kind: kind, status: .blocked, path: path, version: await version(at: path), models: [])
         }
         let url = URL(fileURLWithPath: path)
         async let versionTask = version(at: path)

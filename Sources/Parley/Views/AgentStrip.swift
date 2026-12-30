@@ -191,7 +191,7 @@ struct AgentCard: View {
 
     /// 권한을 고르는 버튼. 지금 권한을 아이콘과 함께 보여 준다.
     private var permissionMenu: some View {
-        PillPicker(text: participant.permission.label, icon: participant.permission.icon,
+        PillPicker(text: permissionText, icon: participant.permission.icon,
                    fill: participant.permission.badgeStyle, showsChevron: spec.maxPermission > .talk,
                    debugKey: "permission") { close in
             VStack(alignment: .leading, spacing: 1) {
@@ -214,6 +214,22 @@ struct AgentCard: View {
                         }
                     }
                 }
+                if participant.permission >= .read {
+                    Divider().padding(.vertical, 4)
+                    Toggle(isOn: Binding(get: { participant.webAccess },
+                                         set: { engine.setWebAccess(participant.id, $0) })) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L("웹 사용"))
+                            Text(webHelp).font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                }
                 Text(permissionHelp)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
@@ -230,10 +246,21 @@ struct AgentCard: View {
         .help(permissionHelp)
     }
 
+    private var permissionText: String {
+        participant.permission >= .read && !participant.webAccess
+            ? L("%@, 웹 끔", participant.permission.label) : participant.permission.label
+    }
+
+    private var webHelp: String {
+        participant.kind == .antigravity
+            ? L("끄면 웹 페이지를 열지 못합니다. 이 에이전트의 검색 기능은 끌 수 없습니다")
+            : L("파일에 숨은 지시에 속으면 폴더의 내용이 웹으로 나갈 수 있습니다. 민감한 폴더라면 끄세요")
+    }
+
     private var permissionHelp: String {
         if spec.maxPermission == .talk { return L("이 에이전트는 파일과 웹을 쓰지 못해 대화만 합니다") }
-        if engine.session.workFolder == nil { return L("작업 폴더가 없으면 읽을 파일이 없습니다. 웹 검색은 됩니다") }
-        return L("웹 검색은 읽기부터 늘 됩니다. 읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다")
+        if engine.session.workFolder == nil { return L("작업 폴더가 없으면 읽을 파일이 없습니다") }
+        return L("읽기는 작업 폴더 안만 되고, 편집과 실행은 한 번에 한 에이전트만 가질 수 있습니다")
     }
 
     @ViewBuilder
