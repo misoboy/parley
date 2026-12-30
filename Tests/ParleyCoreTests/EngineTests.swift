@@ -34,18 +34,40 @@ final class FakeAdapter: AgentAdapter, AdapterProviding, @unchecked Sendable {
         return reply
     }
 
-    /// 답하기 전에 기다릴 시간. 도중에 끊기면 대본을 쓰지 않는다.
-    var delayNanos: UInt64 = 0
+    private var holdFrom: Int?
+
+    /// 전체에서 `number`번째 요청부터 `release()`할 때까지 답을 붙잡는다. 도중에 끊기면 대본을 쓰지 않는다.
+    /// 시간에 기대지 않고 "발언 도중"을 만들 때 쓴다.
+    func hold(from number: Int) { lock.lock(); holdFrom = number; lock.unlock() }
+    func release() { lock.lock(); holdFrom = nil; lock.unlock() }
+
+    private var requestCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return received.values.reduce(0) { $0 + $1.count }
+    }
+
+    private func isHeld(_ number: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return holdFrom.map { number >= $0 } ?? false
+    }
+
+    /// 요청이 `count`개 들어올 때까지 기다린다.
+    func waitForRequests(_ count: Int, timeout: TimeInterval = 5) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while requestCount < count && Date() < deadline { try? await Task.sleep(nanoseconds: 2_000_000) }
+        return requestCount == count
+    }
 
     func run(_ request: TurnRequest) -> AsyncThrowingStream<AgentEvent, Error> {
         lock.lock()
         received[request.cliSessionID, default: []].append(request)
+        let number = received.values.reduce(0) { $0 + $1.count }
         let shouldFail = failing.contains(request.cliSessionID)
         lock.unlock()
 
         return AsyncThrowingStream { continuation in
             let task = Task {
-                if self.delayNanos > 0 { try? await Task.sleep(nanoseconds: self.delayNanos) }
+                while self.isHeld(number) && !Task.isCancelled { try? await Task.sleep(nanoseconds: 2_000_000) }
                 if Task.isCancelled {
                     continuation.finish(throwing: CancellationError())
                     return
@@ -354,13 +376,14 @@ func makeEngine(_ participants: [Participant], maxRounds: Int = 4, adapter: Fake
 
     @Test func 일시정지했다가_이어서_진행하면_합의까지_간다() async throws {
         let fake = FakeAdapter()
-        fake.delayNanos = 40_000_000
+        fake.hold(from: 1)
         scriptToConsensus(fake)
         let engine = makeEngine([a, b], maxRounds: 4, adapter: fake)
 
         engine.start()
-        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(await fake.waitForRequests(2))
         engine.pause()
+        fake.release()
         await waitUntilSettled(engine)
         // 하던 발언은 끝까지 받고 멈춘다.
         #expect(engine.session.phase == .paused)
@@ -376,16 +399,17 @@ func makeEngine(_ participants: [Participant], maxRounds: Int = 4, adapter: Fake
 
     @Test func 정지했다가_이어서_진행하면_끊긴_차례부터_다시_한다() async throws {
         let fake = FakeAdapter()
-        fake.delayNanos = 40_000_000
+        fake.hold(from: 1)
         scriptToConsensus(fake)
         let engine = makeEngine([a, b], maxRounds: 4, adapter: fake)
 
         // 1라운드 발언 도중에 끊는다.
         engine.start()
-        try await Task.sleep(nanoseconds: 10_000_000)
+        #expect(await fake.waitForRequests(2))
         engine.stop()
         await waitUntilSettled(engine)
         #expect(engine.session.phase == .stopped)
+        fake.release()
 
         engine.resume()
         await waitUntilSettled(engine)
@@ -394,14 +418,15 @@ func makeEngine(_ participants: [Participant], maxRounds: Int = 4, adapter: Fake
 
         // 2라운드 발언 도중에 끊어도 같다.
         let fake2 = FakeAdapter()
-        fake2.delayNanos = 40_000_000
+        fake2.hold(from: 3)
         scriptToConsensus(fake2)
         let engine2 = makeEngine([a, b], maxRounds: 4, adapter: fake2)
         engine2.start()
-        try await Task.sleep(nanoseconds: 70_000_000)
+        #expect(await fake2.waitForRequests(3))
         engine2.stop()
         await waitUntilSettled(engine2)
         #expect(engine2.session.phase == .stopped)
+        fake2.release()
         engine2.resume()
         await waitUntilSettled(engine2)
         #expect(engine2.session.phase == .awaitingApproval)
