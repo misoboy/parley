@@ -59,6 +59,26 @@ public enum ProcessRunner {
         #endif
     }
 
+    // 리눅스용 Foundation은 파이프를 자식에게 물려주지 않도록 표시하지 않는다. 두 프로세스를 동시에 띄우면
+    // 한쪽 파이프가 다른 쪽 자식에게 새어, 그 자식이 끝날 때까지 출력이나 입력의 끝을 못 본다.
+    // 그래서 파이프를 만들 때부터 띄울 때까지를 한 번에 하나씩만 한다.
+    #if os(Linux)
+    private static let launchLock = NSLock()
+    private static func beginLaunch() { launchLock.lock() }
+    private static func endLaunch() { launchLock.unlock() }
+    #else
+    private static func beginLaunch() {}
+    private static func endLaunch() {}
+    #endif
+
+    /// 새 프로세스를 띄우지 않는 동안 `body`를 실행한다. 실행할 파일을 쓰는 중에 다른 프로세스가 뜨면
+    /// 쓰기 통로가 그쪽으로 새어, 리눅스가 "쓰는 중인 파일"이라며 실행을 거부한다(ETXTBSY).
+    static func holdingLaunches<T>(_ body: () throws -> T) rethrows -> T {
+        beginLaunch()
+        defer { endLaunch() }
+        return try body()
+    }
+
     /// 실행하고 표준 출력을 줄 단위로 흘려보낸다. 스트림을 버리면 프로세스를 끝낸다.
     public static func lines(executable: URL, arguments: [String], cwd: URL? = nil,
                              environment: [String: String]? = nil,
@@ -70,6 +90,7 @@ public enum ProcessRunner {
             if let cwd { process.currentDirectoryURL = cwd }
             process.environment = environment ?? childEnvironment()
 
+            beginLaunch()
             let outPipe = Pipe()
             let errPipe = Pipe()
             let inPipe = Pipe()
@@ -86,7 +107,9 @@ public enum ProcessRunner {
             let exited = watchExit(process)
             do {
                 try process.run()
+                endLaunch()
             } catch {
+                endLaunch()
                 exited.leave()
                 continuation.finish(throwing: error)
                 return
@@ -157,6 +180,7 @@ public enum ProcessRunner {
             process.executableURL = executable
             process.arguments = arguments
             process.environment = environment ?? childEnvironment()
+            beginLaunch()
             let outPipe = Pipe()
             let errPipe = Pipe()
             process.standardOutput = outPipe
@@ -166,7 +190,9 @@ public enum ProcessRunner {
             let done = watchExit(process)
             do {
                 try process.run()
+                endLaunch()
             } catch {
+                endLaunch()
                 done.leave()
                 continuation.resume(returning: nil)
                 return
